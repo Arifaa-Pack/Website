@@ -1,0 +1,169 @@
+/*
+  Phones and small tablets: spacing, header and overlap fixes, kept in one place.
+
+  Loaded last (src/components/site/RootHtml.tsx). The page stylesheets (about.css, quality.css…) load after
+  this file, so rules aimed at their sections use ":root:root" for the extra weight they need to win.
+
+  What it does, top to bottom:
+    1. The header becomes a solid bar once you scroll, so page text never shows through the logo,
+       the language button or Menu.
+    2. One rhythm between sections: 64px above and below on a phone (it was 90–180px), 80px on a small tablet.
+    3. Local fixes: the home hero fits a short phone screen, the footage pills in the home intro no longer
+       sit on the next word, the Quality footage caption no longer runs into its timecode.
+*/
+
+/* ── 1. Header ───────────────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .nav::before {
+    background: #0b0e12;
+    border-bottom: 1px solid rgba(236, 235, 230, 0.08);
+  }
+  .nav.is-light::before {
+    background: #ecebe6;
+    border-bottom: 1px solid rgba(11, 14, 18, 0.08);
+  }
+  .nav.is-white::before { background: #ffffff; }
+  /* the bar is only there once you've scrolled (.is-scrolled, src/motion/siteChrome.ts) */
+}
+
+/* ── 2. Section rhythm ───────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  :root { --sec-y: 80px; }
+}
+@media (max-width: 720px) {
+  :root { --sec-y: 64px; }
+}
+@media (max-width: 1024px) {
+  /* home */
+  :root:root .intro { padding: calc(var(--sec-y) + 8px) 0 var(--sec-y); }
+  :root:root .intro .eyebrow { margin-bottom: 24px; }
+  :root:root .intro__facts { margin-top: 44px; }
+  :root:root .range { padding-bottom: var(--sec-y); }
+  :root:root .services { padding: var(--sec-y) 0; }
+  :root:root .contact { padding: var(--sec-y) 0; }
+  /* about */
+  :root:root .ab-ceo,
+  :root:root .ab-people,
+  :root:root .ab-do { padding: var(--sec-y) 0; }
+  :root:root .ab-visit__inner { padding-top: calc(var(--nav-h) + 40px); padding-bottom: var(--sec-y); }
+  /* quality */
+  :root:root .q-hygiene,
+  :root:root .q-docs,
+  :root:root .q-sus,
+  :root:root .q-next { padding: var(--sec-y) 0; }
+  :root:root .q-line-sec__pin { padding-top: var(--sec-y); }
+  /* clients */
+  :root:root .cl-pallet,
+  :root:root .cl-next { padding: var(--sec-y) 0; }
+  :root:root .cl-stories[data-theme="light"] { padding-block: var(--sec-y); }
+  /* contact */
+  :root:root .ct-people,
+  :root:root .ct-where { padding: var(--sec-y) 0; }
+  /* products and product pages */
+  :root:root .pd { padding-bottom: var(--sec-y); }
+  /* footer */
+  :root:root .foot { padding-top: var(--sec-y); }
+}
+
+/* ── 3. Local fixes ──────────────────────────────────────────────────── */
+@media (max-width: 720px) {
+  /* home intro: room either side of the footage pills, so an opening pill never sits on a word */
+  .intro__text .pill { margin: 0 0.16em; }
+
+  /* Quality: the footage caption on one line, the timecode beside it, neither running into the other */
+  :root:root .q-finder__hud { left: 16px; right: 16px; bottom: 14px; gap: 10px; }
+  :root:root .q-finder__rec { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  :root:root .q-finder__hud [data-timecode] { flex: none; }
+}
+@media (max-width: 440px) {
+  /* not enough width for both: the caption keeps its words, the running timecode goes */
+  :root:root .q-finder__hud [data-timecode] { display: none; }
+}
+@media (max-width: 899px) {
+  /* Contact: the sticky Back / Next bar gets a firmer shade, so the cards scrolling under it don't show through */
+  :root:root .desk__nav { padding-top: 30px; background: linear-gradient(to top, rgba(8, 9, 11, 0.97) 70%, rgba(8, 9, 11, 0)); }
+}
+
+/* ── 4. Home hero on a phone (with the 3D range) ─────────────────────────
+   Top: the headline. Middle: the product, large, with its name. Foot: a row of family names you can
+   swipe, and "Explore the range" under the thumb (the assistant's leaf sits opposite it).
+   The product sizes itself into the space between the text and the name row
+   (src/sections/home/heroClient.ts → anchor). */
+@media (max-width: 720px) {
+  :root:root .hero { min-height: 560px; }
+  /* a soft green light where the product stands */
+  :root:root .hero.has-dots .hero__beam {
+    background:
+      radial-gradient(60% 34% at 50% 58%, rgba(126, 186, 64, 0.16), rgba(92, 150, 58, 0.04) 60%, transparent 80%),
+      radial-gradient(34% 30% at 0% 0%, rgba(126, 186, 64, 0.14), transparent 75%);
+  }
+  :root:root .hero.has-dots .hero__beam::before { display: none; }
+
+  /* the text block runs the full height, so the button can sit at its foot */
+  :root:root .hero.has-dots .hero__heading {
+    top: calc(var(--nav-h) + 18px); bottom: 22px; left: var(--gutter); right: var(--gutter);
+    max-width: none; transform: none; display: flex; flex-direction: column; align-items: flex-start;
+  }
+  :root:root .hero.has-dots .hero__title { margin-top: 14px; font-size: clamp(2.05rem, 9.4vw, 2.8rem); line-height: 1.04; }
+  :root:root .hero.has-dots .hero__sub { margin-top: 12px; max-width: 32ch; font-size: 0.9rem; line-height: 1.5; color: #9d978e; }
+  :root:root .hero.has-dots .hero__cta { margin-top: auto; height: 50px; padding: 0 20px 0 24px; font-size: 0.95rem; }
+  html[dir='rtl'] .hero.has-dots .hero__cta { align-self: flex-end; } /* (left in Arabic: the leaf is on the right) */
+
+  /* the family's name under the product */
+  :root:root .hero__family { gap: 6px; }
+  :root:root .hero__family-name { font-size: 1.35rem; }
+
+  /* the families: a swipeable row of names above the button, edge to edge */
+  :root:root .hero__dock {
+    left: 0; right: 0; bottom: 90px; gap: 8px; justify-content: flex-start;
+    padding-inline: var(--gutter);
+  }
+  :root:root .hero__motion {
+    flex: none; width: 38px; min-height: 38px; padding: 0; border-radius: 50%;
+    position: relative; overflow: hidden; white-space: nowrap; text-indent: 200%; /* (an icon: the word stays as its label for assistive tech) */
+  }
+  :root:root .hero__motion::before, :root:root .hero__motion::after {
+    content: ""; position: absolute; top: 50%; width: 3px; height: 12px; margin-top: -6px; border-radius: 1px; background: currentColor;
+  }
+  :root:root .hero__motion::before { left: 14px; }
+  :root:root .hero__motion::after { right: 14px; }
+  :root:root .hero__motion[aria-pressed="true"]::before { left: 15px; width: 0; height: 0; margin-top: -7px; border-radius: 0; background: none;
+    border-style: solid; border-width: 7px 0 7px 11px; border-color: transparent transparent transparent currentColor; }
+  :root:root .hero__motion[aria-pressed="true"]::after { display: none; }
+
+  :root:root .hero__labels {
+    flex: 1 1 auto; min-width: 0; gap: 8px; padding: 0; background: none; border-radius: 0;
+    overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+    margin-inline-end: calc(-1 * var(--gutter)); padding-inline-end: var(--gutter);
+    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+            mask-image: linear-gradient(90deg, #000 85%, transparent);
+  }
+  html[dir='rtl'] .hero__labels { -webkit-mask-image: linear-gradient(270deg, #000 85%, transparent); mask-image: linear-gradient(270deg, #000 85%, transparent); }
+  :root:root .hero__labels::-webkit-scrollbar { display: none; }
+  :root:root .hero__label { flex: none; scroll-snap-align: start; }
+  :root:root .hero__label a {
+    position: relative; overflow: hidden; display: flex; align-items: center; height: 38px; padding: 0 15px;
+    border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.04);
+    color: #d8d2c9; white-space: nowrap;
+  }
+  :root:root .hero__label b { display: none; }
+  :root:root .hero__label-t { position: static; width: auto; height: auto; overflow: visible; clip: auto; font-size: 0.85rem; }
+  :root:root .hero__label.is-active a { background: #f4f1ec; border-color: #f4f1ec; color: #0b0a09; }
+  /* how long until the next family: a thin green line filling under the active name */
+  :root:root .hero__label.is-active a::after {
+    content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--leaf);
+    transform: scaleX(var(--p, 0)); transform-origin: left;
+  }
+  html[dir='rtl'] .hero__label.is-active a::after { transform-origin: right; }
+}
+/* short phones: the paragraph steps aside so the product keeps its size */
+@media (max-width: 720px) and (max-height: 700px) {
+  :root:root .hero.has-dots .hero__sub { display: none; }
+}
+
+/* ── 5. Accessibility (from the WCAG 2.2 AA test) ───────────────────────── */
+/* links in About › Visit: at least 24px tall to tap */
+.ab-glass p.mono a { display: inline-block; min-height: 24px; padding-block: 4px; }
+/* keyboard focus you can see: the Quality product dots and the enquiry family cards */
+:root:root .mat__dot:focus-visible::before { box-shadow: 0 0 0 3px var(--leaf-hi), 0 0 0 5px #0b0a09; }
+.pick:has(input:focus-visible) { outline: 2px solid var(--leaf-hi); outline-offset: 3px; }

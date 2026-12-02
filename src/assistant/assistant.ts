@@ -778,6 +778,12 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
   // the greeting card belongs to the hero: it steps aside once you scroll on
   window.addEventListener('scroll', () => {
     if (!card.hidden && !card.classList.contains('is-docked')) card.classList.toggle('is-away', window.scrollY > innerHeight * 0.35);
+    // on a phone the hello card would cover a third of the screen: once the visitor scrolls on without
+    // answering it, it folds back into the leaf (tap the leaf to open it again). A conversation stays open.
+    if (env.small && !card.hidden && card.classList.contains('is-invite') && !state.open && window.scrollY > innerHeight * 0.5) {
+      card.classList.remove('is-invite');
+      gsap.to(card, { opacity: 0, y: 12, duration: 0.3, ease: 'power2.in', onComplete: () => { card.hidden = true; gsap.set(card, { clearProps: 'opacity,transform' }); } });
+    }
   }, { passive: true });
   window.addEventListener('resize', () => { if (!card.hidden && !card.classList.contains('is-docked') && hero) placeBesideHub(); });
 
@@ -851,6 +857,9 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
       if (dock.hidden) { dock.hidden = false; if (!env.reduced) gsap.from(leafBox, { scale: 0, duration: 0.7, ease: 'back.out(2)' }); }
       if (state.docked || (performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'back_forward') return;
       await wait(0.5);
+      // a phone has no room for the hello card beside the hero: the leaf waits in the corner and the
+      // card (with the same greeting) opens when it is tapped
+      if (env.small) { state.docked = true; save(state); return; }
       log.replaceChildren();
       openCard(true);
       card.classList.add('is-invite');

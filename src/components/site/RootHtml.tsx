@@ -15,6 +15,7 @@ import '@/styles/site/responsive.css';
 import '@/styles/site/assistant.css';
 import '@/styles/rtl.css';
 import '@/styles/site/phone-text.css';
+import '@/styles/site/mobile.css'; // phones and small tablets: header, spacing, overlaps (last on purpose)
 
 // the fonts every page needs first, fetched straight away (the rest load as their letters appear: src/styles/fonts.css)
 const PRELOAD = {

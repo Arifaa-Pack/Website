@@ -14,7 +14,7 @@ export function WhereWeAre() {
           href={company.maps}
           target="_blank"
           rel="noopener"
-          aria-label={t("Open Arifa Packing & Packaging LLC, Al Jurf Industrial Area 2, Ajman, in Maps (opens in a new tab)")}
+          aria-label={t("Open in Maps: Arifa Packing & Packaging LLC, Al Jurf Industrial Area 2, Ajman (opens in a new tab)")}
         >
           <svg viewBox="0 0 1000 760" data-where-map="" aria-hidden="true" focusable="false" />
           <span className="ct-where__open mono" aria-hidden="true">

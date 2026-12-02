@@ -246,7 +246,7 @@ export const ar: Dict = {
   "Head office · Arifa Group": "المكتب الرئيسي · مجموعة عارفة",
   "Say what you need, out loud or typed, and the Arifa assistant starts the enquiry for you.": "قل ما تحتاجه، بصوتك أو كتابةً، وستبدأ مساعدة عارفة الاستفسار نيابةً عنك.",
   "Start talking": "ابدأ الحديث",
-  "Open Arifa Packing & Packaging LLC, Al Jurf Industrial Area 2, Ajman, in Maps (opens in a new tab)": "افتح موقع عارفة للتغليف والتعبئة ذ.م.م، منطقة الجرف الصناعية 2، عجمان، في الخرائط (يُفتح في علامة تبويب جديدة)",
+  "Open in Maps: Arifa Packing & Packaging LLC, Al Jurf Industrial Area 2, Ajman (opens in a new tab)": "افتح في الخرائط: عارفة للتغليف والتعبئة ذ.م.م، منطقة الجرف الصناعية 2، عجمان (يفتح في علامة تبويب جديدة)",
   "Open in Maps ↗": "افتح في الخرائط ↗",
   "Where we are": "أين نحن",
   "Al Jurf,": "الجرف،",
