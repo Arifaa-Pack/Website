@@ -281,8 +281,7 @@
 .range__name {
   font-size: clamp(1.9rem, 4.6vw, 5.2rem);
   font-weight: 400; line-height: 1; letter-spacing: -0.025em;
-  transition: transform 0.7s var(--ease), font-variation-settings 0.7s var(--ease);
-  font-variation-settings: "wdth" 100;
+  transition: transform 0.7s var(--ease);
 }
 .range__desc { color: var(--on-paper-mute); font-size: 0.95rem; transition: color 0.4s; }
 .range__tag { color: var(--navy); }
@@ -294,7 +293,9 @@
   .range__list:hover .range__item a { opacity: 0.32; }
   .range__list .range__item a:hover { opacity: 1; color: var(--on-ink); }
   .range__item a:hover::before { transform: scaleY(1); }
-  .range__item a:hover .range__name { transform: translateX(1.4rem); font-variation-settings: "wdth" 82; }
+  /* (only a slide: narrowing the letters re-wrapped two-line names, the row's height changed under
+     the pointer and the hover flickered between neighbouring rows) */
+  .range__item a:hover .range__name { transform: translateX(1.4rem); }
   .range__item a:hover .range__n, .range__item a:hover .range__desc { color: var(--on-ink-mute); }
   .range__item a:hover .range__tag { color: var(--leaf-hi); }
   .range__item a:hover .range__arrow { background: var(--leaf); color: var(--ink); border-color: var(--leaf); }
