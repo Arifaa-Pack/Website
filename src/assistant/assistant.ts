@@ -10,6 +10,7 @@ import { initNudges } from '@/assistant/nudges';
 import { askedFor, extractContact, type ContactFields, type Expecting } from '@/assistant/contactCapture';
 import type { LiveVoice } from '@/assistant/liveVoice';
 import { isArPage, lhc, tc } from '@/i18n/client';
+import { initDock } from '@/assistant/dock';
 
 /*
   Arifa: the site's assistant panel, run entirely by the Arifa backend (src/lib/arifaApi.ts,
@@ -51,6 +52,18 @@ const VOICE_LABEL: Record<string, string> = Object.fromEntries(Object.entries({
   unavailable: 'Voice isn’t available right now. You can type instead.',
 }).map(([k, v]) => [k, tc(v)]));
 
+// what the orb's caption says while she is on voice (the leaf, tapped once)
+const ORB_LABEL: Record<string, string> = Object.fromEntries(Object.entries({
+  connecting: 'Connecting…',
+  rejoining: 'Reconnecting…',
+  listening: 'Listening…',
+  thinking: 'Thinking…',
+  speaking: 'Arifa',
+  tap: 'Tap the leaf to hear Arifa',
+  unavailable: 'Voice isn’t available right now. Double-tap the leaf to type.',
+}).map(([k, v]) => [k, tc(v)]));
+const HINT = 'arifa-dock-hint';
+
 export type HeroAssist = {
   labelFor(id: string): HTMLElement | null;
   bringToFront(id: string): Promise<void>;
@@ -73,6 +86,9 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
   const mic = card.querySelector<HTMLElement>('[data-assist-mic]');
   const dock = document.querySelector<HTMLElement>('[data-assist-dock]');
   const leafBox = dock.querySelector<HTMLElement>('[data-assist-leaf]');
+  const capEl = document.querySelector<HTMLElement>('[data-assist-cap]');
+  const capState = capEl?.querySelector<HTMLElement>('[data-assist-cap-state]');
+  const capLine = capEl?.querySelector<HTMLElement>('[data-assist-cap-line]');
   const pointer = document.querySelector<HTMLElement>('[data-assist-cursor]');
   let families: FamilyInfo[] = [];
   try { families = JSON.parse(document.getElementById('family-data').textContent); } catch { /* none */ }
@@ -140,12 +156,84 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
 
   // live voice: a LiveKit call with the backend's voice agent (src/assistant/liveVoice.ts)
   let liveVoice: LiveVoice | null = null;
+  // the voice orb: the leaf tapped once. She listens and answers in the corner, no text box
+  let orb = false;
+  // the orb's caption sits beside the leaf, on the side of the page with room for it
+  // what she is showing on the page now (a product card, a section heading): her note sits beside it
+  let focusEl: HTMLElement | null = null;
+  const tagEl = capEl ? Object.assign(document.createElement('span'), { className: 'assist-tag', hidden: true, textContent: tc('Arifa · pick') }) : null;
+  if (tagEl) { tagEl.setAttribute('aria-hidden', 'true'); document.body.appendChild(tagEl); }
+  const onScreen = (r: DOMRect) => r.bottom > 90 && r.top < innerHeight - 40 && r.right > 0 && r.left < innerWidth && r.width > 0;
+  function placeCap() {
+    if (!capEl || capEl.hidden) return;
+    const f = focusEl?.isConnected ? focusEl.getBoundingClientRect() : null;
+    if (tagEl) tagEl.hidden = !(f && onScreen(f));
+    if (f && onScreen(f)) {
+      if (tagEl) Object.assign(tagEl.style, { left: `${Math.max(8, f.left + 10)}px`, top: `${Math.max(86, f.top - 16)}px` });
+      const w = capEl.offsetWidth || 280;
+      const h = capEl.offsetHeight || 90;
+      const gap = 14;
+      let x: number; let y = Math.min(innerHeight - h - 12, Math.max(90, f.top + Math.min(24, f.height * 0.2)));
+      if (f.right + gap + w <= innerWidth - 12) { x = f.right + gap; capEl.dataset.side = 'right'; }
+      else if (f.left - gap - w >= 12) { x = f.left - gap - w; capEl.dataset.side = 'left'; }
+      else { x = Math.min(innerWidth - w - 12, Math.max(12, f.left)); y = f.bottom + gap + h < innerHeight ? f.bottom + gap : Math.max(90, f.top - gap - h); capEl.dataset.side = 'below'; }
+      Object.assign(capEl.style, { left: `${x}px`, top: `${y}px`, bottom: 'auto' });
+      capEl.classList.add('is-on-page');
+      return;
+    }
+    capEl.classList.remove('is-on-page');
+    delete capEl.dataset.side;
+    const r = dock.getBoundingClientRect();
+    const w = capEl.offsetWidth || 260;
+    const left = r.left + r.width / 2 < innerWidth / 2;
+    const high = r.top + r.height / 2 < innerHeight / 2;
+    const x = left ? r.left : r.right - w;
+    Object.assign(capEl.style, {
+      left: `${Math.min(innerWidth - w - 12, Math.max(12, x))}px`,
+      top: high ? `${r.bottom + 16}px` : 'auto',
+      bottom: high ? 'auto' : `${innerHeight - r.top + 16}px`,
+    });
+    capEl.classList.toggle('is-left', left);
+    capEl.classList.toggle('is-high', high);
+  }
+  let capTimer: ReturnType<typeof setTimeout> | null = null;
+  const showCap = (label: string, line = '', { hideIn = 0 } = {}) => {
+    if (!capEl) return;
+    if (capTimer) { clearTimeout(capTimer); capTimer = null; }
+    capState.textContent = label;
+    capLine.textContent = line;
+    capLine.hidden = !line;
+    const was = capEl.hidden;
+    capEl.hidden = false;
+    placeCap();
+    if (was && !env.reduced) gsap.fromTo(capEl, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.45, ease: 'expo.out' });
+    if (hideIn) capTimer = setTimeout(hideCap, hideIn);
+  };
+  // she points at something: it is outlined, with her tag on it, until she moves on
+  function focusOn(el: HTMLElement | null) {
+    if (focusEl === el) return;
+    focusEl?.classList.remove('is-assist-focus');
+    focusEl = el;
+    el?.classList.add('is-assist-focus');
+    if (!el && tagEl) tagEl.hidden = true;
+    placeCap();
+  }
+  let capRaf = 0;
+  window.addEventListener('scroll', () => { if (capEl && !capEl.hidden && !capRaf) capRaf = requestAnimationFrame(() => { capRaf = 0; placeCap(); }); }, { passive: true });
+  function hideCap() {
+    focusOn(null);
+    if (!capEl || capEl.hidden) return;
+    if (capTimer) { clearTimeout(capTimer); capTimer = null; }
+    gsap.to(capEl, { opacity: 0, y: 8, duration: 0.3, ease: 'power2.in', onComplete: () => { capEl.hidden = true; gsap.set(capEl, { clearProps: 'opacity,transform' }); } });
+  }
   const setVoiceState = (s) => {
     card.dataset.voice = s;
     if (liveVoice) card.classList.remove('is-invite');
     mic.setAttribute('aria-pressed', String(!!liveVoice));
     mic.setAttribute('aria-label', tc(liveVoice ? 'End the voice call' : 'Talk to Arifa'));
     voiceEl.textContent = VOICE_LABEL[s] || '';
+    dock.dataset.voice = s;
+    if (orb && capState) { capState.textContent = ORB_LABEL[s] || ''; placeCap(); }
   };
 
   // a line as captions: every word there but dim, lit one by one at the pace it's said
@@ -214,12 +302,29 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
     const w = card.offsetWidth || 340;
     Object.assign(card.style, { left: `${Math.min(r.right + 28, innerWidth - w - 24)}px`, top: `${Math.max(90, r.top + r.height * 0.05)}px`, bottom: '' });
   };
+  // the leaf moved by the visitor: the card opens beside it (above it, or below it near the top),
+  // on the side of the page with room for it
+  const placeNearDock = () => {
+    const moved = dock.classList.contains('is-moved') && !dock.hidden;
+    card.classList.toggle('is-free', moved);
+    if (!moved) { Object.assign(card.style, { left: '', top: '', bottom: '', right: '' }); return; }
+    const r = dock.getBoundingClientRect();
+    const w = card.offsetWidth || 300;
+    const left = r.left + r.width / 2 < innerWidth / 2;
+    const high = r.top + r.height / 2 < innerHeight / 2;
+    const x = left ? r.left : r.right - w;
+    Object.assign(card.style, {
+      left: `${Math.min(innerWidth - w - 12, Math.max(12, x))}px`, right: 'auto',
+      top: high ? `${r.bottom + 16}px` : 'auto',
+      bottom: high ? 'auto' : `${innerHeight - r.top + 16}px`,
+    });
+  };
   const openCard = (docked) => {
     if (!hero?.hubRect) docked = true;
     card.hidden = false;
     card.classList.toggle('is-docked', docked);
-    if (docked) Object.assign(card.style, { left: '', top: '', bottom: '' });
-    else placeBesideHub();
+    if (docked) placeNearDock();
+    else { card.classList.remove('is-free'); placeBesideHub(); }
   };
   const isDocked = () => !dock.hidden;
 
@@ -628,6 +733,30 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
       // the assistant asks in her own words; the visitor's answer is picked up by captureContact()
       case 'ask_contact': expecting = Object.fromEntries((a.fields?.length ? a.fields : ['name', 'phone', 'email']).map((f: string) => [f, true])); break;
     }
+    pointAt(a);
+  }
+  // what she talks about after an action: the product's card or its quick view, the first card of a
+  // family, the heading of a section. Her words then show beside it (placeCap)
+  function pointAt(a: SiteAction) {
+    const shown = (el: Element | null) => (el && (el as HTMLElement).offsetParent !== null ? el as HTMLElement : null);
+    const heading = (id?: string | null) => { const s = id ? document.getElementById(id) : null; return shown(s?.querySelector('h1, h2') || s); };
+    let el: HTMLElement | null = null;
+    switch (a.type) {
+      case 'show_product':
+        el = shown(document.querySelector('.qv.is-open [data-qv-panel]')) || shown(document.querySelector(`.pcard[data-product="${CSS.escape(a.product_id)}"]`));
+        break;
+      case 'show_family':
+        el = shown([...document.querySelectorAll<HTMLElement>('.pcard')].find((c) => !c.hidden && c.offsetParent !== null) || null);
+        break;
+      case 'navigate': case 'scroll_to': el = heading(a.section); break;
+      case 'factory_tour': el = heading('floor'); break;
+      case 'add_to_enquiry': el = shown(document.querySelector('.tray')); break;
+    }
+    if (!el || !(orb || card.hidden)) return; // (with the text box open, she says it there)
+    // bring it fully into view first (clear of the header and the catalogue's filter bar)
+    const r = el.getBoundingClientRect();
+    if (r.top < 200 || r.bottom > innerHeight - 40) lenis?.scrollTo(el, { offset: -210, duration: 1 });
+    focusOn(el);
   }
 
   // the contact card in the chat: name, phone, email and two separate, unticked consents
@@ -663,7 +792,13 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
   // a short message from the assistant after a visitor event (src/assistant/nudges.ts)
   async function nudge(out: EventOut) {
     if (busy) return; // (never over a turn in progress)
-    if (card.hidden) { openCard(true); if (!isDocked()) { dock.hidden = false; state.docked = true; save(state); } }
+    if (card.hidden) {
+      // the text box is closed: she says it over the page, beside the leaf (the chat keeps the line)
+      if (!isDocked()) { dock.hidden = false; state.docked = true; save(state); }
+      backendActions(out.actions);
+      if (out.reply) { bubble('bot', out.reply); remember('bot', out.reply); showCap(tc('Arifa'), out.reply, { hideIn: 12000 }); }
+      return;
+    }
     if (out.reply) await say(out.reply);
     backendActions(out.actions);
   }
@@ -704,7 +839,7 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
     // the browser held the agent's voice back on a rejoined page: this tap plays it
     if (liveVoice && needTap) { await liveVoice.resume(); return; }
     if (liveVoice) { const v = liveVoice; liveVoice = null; rememberCall(false); await v.stop(); setVoiceState('off'); return; }
-    keepOpen(true);
+    if (!orb) keepOpen(true); // (the orb talks in the corner: no text box to keep open)
     if (!apiEnabled() || currentSession()?.voice_available === false) { rememberCall(false); setVoiceState('unavailable'); return; }
     setVoiceState(rejoin ? 'rejoining' : 'connecting');
     try {
@@ -716,9 +851,10 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
           liveVoice = null;
           if (!leaving) rememberCall(false); // (ended for real, not by moving to another page)
           setVoiceState('off');
+          if (orb && !leaving) orbOff();
         },
         onNeedTap: (needed) => { needTap = needed; if (needed) setVoiceState('tap'); else setVoiceState('listening'); },
-        onLine: (text, me) => { if (me) { bubble('you', text); captureContact(text); } else shown(text); },
+        onLine: (text, me) => { if (me) { bubble('you', text); captureContact(text); } else shown(text); if (orb) showCap(me ? tc('You') : ORB_LABEL.speaking, text); },
         onLevel: (v) => { const x = v.toFixed(3); card.style.setProperty('--lvl', x); dock.style.setProperty('--lvl', x); },
         onAction: (a) => enqueue(a), // (the agent's site actions during the call)
       });
@@ -732,6 +868,68 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
     }
   }
   mic.addEventListener('click', () => { toggleVoice(); });
+
+  // ── the orb: the leaf tapped once. It swirls in our greens while she listens and speaks; what is
+  // said shows beside it. Tapped again, the call ends. (Double-tap: the text box, below.) ──
+  const remember_orb = (on: boolean) => { if (!!state.orb !== on) { state.orb = on; save(state); } };
+  async function orbOn({ rejoin = false } = {}) {
+    orb = true;
+    remember_orb(true);
+    dock.hidden = false;
+    dock.classList.add('is-voice');
+    showCap(ORB_LABEL[rejoin ? 'rejoining' : 'connecting']);
+    if (!liveVoice) await toggleVoice({ rejoin });
+    // no voice here (no backend, Sinhala, a mic refused): say so, then fold back into the leaf
+    if (!liveVoice && orb) {
+      showCap(ORB_LABEL.unavailable, '', { hideIn: 4500 });
+      dock.classList.remove('is-voice');
+      orb = false;
+      remember_orb(false);
+    }
+  }
+  function orbOff({ endCall = false } = {}) {
+    orb = false;
+    remember_orb(false);
+    dock.classList.remove('is-voice');
+    hideCap();
+    if (endCall && liveVoice) { const v = liveVoice; liveVoice = null; rememberCall(false); v.stop(); setVoiceState('off'); }
+  }
+  // a tap on the leaf: the orb on, or off (a call that is on ends with it)
+  function tapLeaf() {
+    if (!card.hidden) {
+      // the text box was open: it folds away, and a call already on carries on in the orb
+      card.hidden = true;
+      keepOpen(false);
+      if (liveVoice) { orb = true; remember_orb(true); dock.classList.add('is-voice'); showCap(ORB_LABEL.listening); return; }
+    }
+    if (orb || liveVoice) orbOff({ endCall: true });
+    else orbOn();
+  }
+  // a double-tap: the text box (a call that is on carries on there, with the card's mic)
+  function openText() {
+    if (orb) { orb = false; remember_orb(false); dock.classList.remove('is-voice'); hideCap(); }
+    if (!card.hidden) { card.hidden = true; keepOpen(false); return; }
+    hideCap();
+    keepOpen(true);
+    openCard(true);
+    gsap.from(card, { opacity: 0, y: 14, duration: 0.45, ease: 'expo.out' });
+    if (!log.children.length) { bubble('bot', greeting); chips(SUGGEST); }
+    card.querySelector<HTMLInputElement>('[data-assist-type] input')?.focus({ preventScroll: true });
+  }
+  capEl?.querySelector<HTMLElement>('[data-assist-cap-open]')?.addEventListener('click', () => { if (card.hidden) openText(); });
+  initDock(dock, {
+    onTap: tapLeaf,
+    onDoubleTap: openText,
+    onMove: () => { if (!card.hidden && card.classList.contains('is-docked')) placeNearDock(); placeCap(); },
+  });
+  window.addEventListener('resize', () => { placeCap(); if (!card.hidden && card.classList.contains('is-docked')) placeNearDock(); });
+  // the first time the leaf shows, it says what it does (once per visitor)
+  const hintOnce = () => {
+    if (dock.hidden || !card.hidden || orb) return;
+    try { if (localStorage.getItem(HINT)) return; localStorage.setItem(HINT, '1'); } catch { return; }
+    setTimeout(() => { if (!orb && card.hidden) showCap(tc('Tap to talk · double-tap to type'), tc('Drag the leaf anywhere you like.'), { hideIn: 5000 }); }, 900);
+  };
+  new MutationObserver(hintOnce).observe(dock, { attributes: true, attributeFilter: ['hidden'] });
   // ✕ closes her: a call that is on ends with her
 
   // the text box: what's typed is a turn. During a call it goes into the call (kx.chat.in), so voice
@@ -754,14 +952,6 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
     gsap.to(card, { opacity: 0, y: 12, duration: 0.3, ease: 'power2.in', onComplete: () => { card.hidden = true; gsap.set(card, { clearProps: 'opacity,transform' }); } });
     if (!isDocked()) { dock.hidden = false; state.docked = true; save(state); gsap.from(leafBox, { scale: 0, duration: 0.6, ease: 'back.out(2)' }); }
   });
-  dock.addEventListener('click', () => {
-    if (!card.hidden) { card.hidden = true; keepOpen(false); return; }
-    keepOpen(true);
-    openCard(true);
-    gsap.from(card, { opacity: 0, y: 14, duration: 0.45, ease: 'expo.out' });
-    if (!log.children.length) { bubble('bot', greeting); chips(SUGGEST); }
-    card.querySelector<HTMLInputElement>('[data-assist-type] input')?.focus({ preventScroll: true });
-  });
   // the greeting card belongs to the hero: it steps aside once you scroll on
   window.addEventListener('scroll', () => {
     if (!card.hidden && !card.classList.contains('is-docked')) card.classList.toggle('is-away', window.scrollY > innerHeight * 0.35);
@@ -782,7 +972,7 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
   // (the backend conversation itself carries on, so a refresh doesn't use up one of the visitor's sessions)
   const navType = (performance.getEntriesByType?.('navigation')?.[0] as PerformanceNavigationTiming | undefined)?.type;
   if (navType === 'reload') {
-    Object.assign(state, { open: false, log: [], pending: null, docked: false, voice: false, contact: state.contact });
+    Object.assign(state, { open: false, log: [], pending: null, docked: false, voice: false, orb: false, contact: state.contact });
     save(state);
   }
 
@@ -813,7 +1003,10 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
   }
 
   // a call was on when the visitor (or her action) moved to this page: rejoin it, once the page has settled
-  if (state.voice && apiEnabled()) {
+  if (state.voice && apiEnabled() && state.orb) {
+    dock.hidden = false;
+    setTimeout(() => { if (!liveVoice) orbOn({ rejoin: true }); }, 400);
+  } else if (state.voice && apiEnabled()) {
     state.open = true;
     openCard(true);
     dock.hidden = false;

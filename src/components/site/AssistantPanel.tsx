@@ -59,12 +59,27 @@ export function AssistantPanel() {
         </form>
         <p className="assist__voice mono" data-assist-voice="" aria-live="polite"></p>
       </section>
-      {/* the leaf, docked on the right while the assistant works */}
-      <button className="assist-dock" type="button" data-assist-dock="" aria-label={t("Open the Arifa assistant")} hidden>
+      {/* the leaf: drag it anywhere, tap it to talk (the orb listens), double-tap it to type (src/assistant/dock.ts) */}
+      <button className="assist-dock" type="button" data-assist-dock="" aria-label={t("Arifa assistant: tap to talk, double-tap to type, drag to move")} title={t("Tap to talk · double-tap to type · drag to move")} hidden>
+        {/* the voice orb: our greens swirling behind the leaf while she listens and speaks */}
+        <span className="assist-orb" aria-hidden="true">
+          <i></i>
+          <i></i>
+          <i></i>
+          <i></i>
+        </span>
         <span className="assist-dock__float">
           <span className="assist-dock__leaf" data-assist-leaf=""></span>
         </span>
       </button>
+      {/* what she hears and says while the orb is on, beside the leaf */}
+      {/* her words, over the page: beside what she is showing (a product, a section), else beside the leaf.
+          The whole conversation is in the text box: "Open the chat" (or double-tap the leaf) */}
+      <div className="assist-cap" data-assist-cap="" aria-live="polite" hidden>
+        <p className="assist-cap__state mono" data-assist-cap-state=""></p>
+        <p className="assist-cap__line" data-assist-cap-line=""></p>
+        <button type="button" className="assist-cap__open mono" data-assist-cap-open="">{t("Open the chat")}</button>
+      </div>
       {/* the assistant's own pointer */}
       <div className="assist-cursor" data-assist-cursor="" aria-hidden="true">
         <svg viewBox="0 0 24 24">

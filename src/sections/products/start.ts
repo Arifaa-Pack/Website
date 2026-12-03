@@ -40,6 +40,8 @@ export function start() {
           // shared product link: /products?p=ac-83185-n
           if (params.has('p')) setTimeout(() => qv.open(params.get('p'), document.querySelector<HTMLImageElement>(`[data-product="${params.get('p')}"] .pcard__media img`)), 700);
           assistant.arrive();
+          // the leaf waits here too, ready to be tapped, double-tapped or dragged
+          assistant.start({ quiet: true });
         },
       };
     },
