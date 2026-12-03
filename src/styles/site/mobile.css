@@ -5,26 +5,26 @@
   this file, so rules aimed at their sections use ":root:root" for the extra weight they need to win.
 
   What it does, top to bottom:
-    1. The header becomes a solid bar once you scroll, so page text never shows through the logo,
-       the language button or Menu.
+    1. The header becomes a solid bar once you scroll (every screen size), so page text never shows
+       through the logo, the links, the language button or Menu.
     2. One rhythm between sections: 64px above and below on a phone (it was 90–180px), 80px on a small tablet.
     3. Local fixes: the home hero fits a short phone screen, the footage pills in the home intro no longer
        sit on the next word, the Quality footage caption no longer runs into its timecode.
 */
 
 /* ── 1. Header ───────────────────────────────────────────────────────── */
-@media (max-width: 1024px) {
-  .nav::before {
-    background: #0b0e12;
-    border-bottom: 1px solid rgba(236, 235, 230, 0.08);
-  }
-  .nav.is-light::before {
-    background: #ecebe6;
-    border-bottom: 1px solid rgba(11, 14, 18, 0.08);
-  }
-  .nav.is-white::before { background: #ffffff; }
-  /* the bar is only there once you've scrolled (.is-scrolled, src/motion/siteChrome.ts) */
+/* every screen size: once you scroll, the header is a solid bar, so page text never shows through
+   the logo, the links, the language button or Menu (the bar is only there once you've scrolled:
+   .is-scrolled, src/motion/siteChrome.ts) */
+.nav::before {
+  background: #0b0e12;
+  border-bottom: 1px solid rgba(236, 235, 230, 0.08);
 }
+.nav.is-light::before {
+  background: #ecebe6;
+  border-bottom: 1px solid rgba(11, 14, 18, 0.08);
+}
+.nav.is-white::before { background: #ffffff; }
 
 /* ── 2. Section rhythm ───────────────────────────────────────────────── */
 @media (max-width: 1024px) {
