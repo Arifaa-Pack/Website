@@ -168,8 +168,8 @@ export function EnquiryDesk() {
               </legend>
               <div className="desk__pair">
                 <div className="dfield">
-                  <input id="d-name" name="name" type="text" required placeholder=" " autoComplete="name" />
-                  <label htmlFor="d-name">{t("Your name *")}</label>
+                  <input id="d-name" name="name" type="text" placeholder=" " autoComplete="name" />
+                  <label htmlFor="d-name">{t("Your name")}</label>
                 </div>
                 <div className="dfield">
                   <input id="d-company" name="company" type="text" placeholder=" " autoComplete="organization" />

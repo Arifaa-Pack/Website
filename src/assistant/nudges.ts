@@ -11,6 +11,10 @@
   Nothing is sent before the visitor has talked to Arifa (no conversation, no events: arifaApi.ts
   sendEvent), and the backend decides whether to say anything: at most 3 times a visit. When it
   does, the reply (and any actions) go to `show`, which puts them in the panel.
+
+  Quiet rule (FRONTEND_GUIDE step 5, 1 Dec #86): no event at all while the assistant is answering
+  (from sending a message until its reply is done) and none during a voice call. `quiet()` says so;
+  an event that falls in that time is dropped, not sent later.
 */
 import { apiEnabled, sendEvent, siteContext, type EventOut, type EventType } from '@/lib/arifaApi';
 import { enquiry } from '@/lib/enquiry';
@@ -18,10 +22,11 @@ import { enquiry } from '@/lib/enquiry';
 const DWELL = 20_000;
 const IDLE = 45_000;
 
-export function initNudges({ show }: { show: (out: EventOut) => void }) {
+export function initNudges({ show, quiet = () => false }: { show: (out: EventOut) => void; quiet?: () => boolean }) {
   if (!apiEnabled()) return;
 
   const send = async (type: EventType, opts: Parameters<typeof sendEvent>[1] = {}) => {
+    if (quiet()) return; // (the assistant is answering, or a voice call is on)
     const out = await sendEvent(type, opts);
     if (out?.reply || out?.actions?.length) show(out);
   };

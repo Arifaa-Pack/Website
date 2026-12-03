@@ -456,28 +456,8 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
       save(state);
       return;
     }
-    const formQ = document.querySelector<HTMLFormElement>('[data-quote]');
-    if (!formQ) return;
-    lenis?.scrollTo('#contact', { offset: -20, duration: 1.4 });
-    await wait(1.5);
-    showPointer();
-    status(tc('Filling in your quote…'));
-    const f = fam(fill.family);
-    if (f) {
-      const box = formQ.querySelector<HTMLInputElement>(`input[name="family"][value="${f.name}"]`);
-      if (box && !box.checked) { await moveTo(() => centre(box.closest<HTMLLabelElement>('label') || box), 0.9); await press(box); }
-    }
-    const field = (name: string) => formQ.elements.namedItem(name) as HTMLInputElement;
-    await typeInto(field('detail'), fill.notes || (f ? f.name : ''));
-    await typeInto(field('quantity'), fill.quantity);
-    await typeInto(field('city'), fill.city);
-    const nameField = field('name');
-    await moveTo(() => centre(nameField), 0.9);
-    nameField.focus({ preventScroll: true });
-    hidePointer();
-    status('');
-    state.pending = null;
-    save(state);
+    // (every other page: goQuote takes the visitor to the contact page first; the home page has no
+    //  quote form of its own, only the "Start your enquiry" button to the desk)
   }
 
   async function goQuote(fill) {
@@ -687,7 +667,14 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
     if (out.reply) await say(out.reply);
     backendActions(out.actions);
   }
-  initNudges({ show: nudge });
+  // no visitor events while she is answering or while a voice call is on (FRONTEND_GUIDE step 5)
+  initNudges({ show: nudge, quiet: () => busy || !!liveVoice });
+  // the enquiry desk was sent with a chat open: the backend's follow-up question goes in the chat,
+  // and the chat stays open (FRONTEND_GUIDE step 4, #85)
+  document.addEventListener('arifa:assistant-reply', (e) => {
+    const reply = (e as CustomEvent<{ reply?: string | null }>).detail?.reply;
+    if (reply) nudge({ reply, actions: [] });
+  });
   // during a call, the agent hears where the visitor is when they open or close a product
   ['arifa:product-open', 'arifa:product-close'].forEach((ev) => document.addEventListener(ev, () => liveVoice?.sendContext()));
 

@@ -300,7 +300,7 @@ export function initDesk({ lenis }: { lenis?: Lenis } = {}) {
     const s = snap();
     const step = steps[i].dataset.step;
     if (step === 'what' && !s.families.length && !s.items.length) return tc('Pick a product family, or add a product by its code.');
-    if (step === 'who' && s.name.length < 2) { mark('name'); return tc('Add your name, so the team knows who to reply to.'); }
+    // (the name is optional: a phone or an email is enough, #103, 2 Dec)
     if (step === 'reply') {
       if (s.channel === 'Email' && !EMAIL.test(s.email)) { mark('email'); return tc('Add an email address for the quote.'); }
       if (s.channel !== 'Email' && s.phone.replace(/\D/g, '').length < 7) { mark('phone'); return tc('Add a phone number we can call or message.'); }
@@ -343,7 +343,7 @@ export function initDesk({ lenis }: { lenis?: Lenis } = {}) {
       `How often: ${s.often || '—'}`,
       `Deliver to: ${[s.city, s.region].filter(Boolean).join(' — ') || '—'}`,
       '',
-      `Name: ${s.name}`,
+      `Name: ${s.name || '—'}`,
       `Company: ${s.company || '—'}`,
       `Business: ${s.trade || '—'}`,
       `Reply by: ${s.channel}`,
@@ -370,13 +370,15 @@ export function initDesk({ lenis }: { lenis?: Lenis } = {}) {
     }
     // with the Arifa backend on, the enquiry goes straight to the CRM (POST /v1/public/enquiries);
     // if that fails, the email app takes it as before
-    const sent = apiEnabled() ? toBackend(s) : Promise.resolve(null);
+    const sent: Promise<{ reference: string | null; reply: string | null } | null> = apiEnabled() ? toBackend(s) : Promise.resolve(null);
     const subject = `Enquiry ${ref} — ${s.families[0] || s.items[0]?.familyName || 'Arifa Pack products'}${s.company ? ` — ${s.company}` : ''}`;
     const mail = `mailto:${company.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lastText)}`;
     label.classList.add('is-sealed');
     const finish = async () => {
-      const reference = await sent;
+      const { reference, reply } = (await sent) || { reference: null, reply: null };
       if (!reference) window.location.href = mail;
+      // with a chat open the assistant asks for what is still missing: shown in the chat (#85)
+      if (reply) document.dispatchEvent(new CustomEvent('arifa:assistant-reply', { detail: { reply } }));
       done.querySelector<HTMLElement>('[data-done-sent]').hidden = !reference;
       done.querySelector<HTMLElement>('[data-done-mail]').hidden = !!reference;
       done.querySelector<HTMLElement>('[data-done-title]').textContent = tc(reference ? 'Sent to the packaging team.' : 'Sealed and ready.');
@@ -393,7 +395,7 @@ export function initDesk({ lenis }: { lenis?: Lenis } = {}) {
   });
 
   // the desk's answers, under the backend's own field names (WEBSITE_API.md §3.7)
-  async function toBackend(s): Promise<string | null> {
+  async function toBackend(s): Promise<{ reference: string | null; reply: string | null } | null> {
     const ids = [...form.querySelectorAll<HTMLInputElement>('input[name="family"]:checked')].map((i) => i.dataset.id || i.value);
     const channel = s.channel === 'Email' ? 'email' : s.channel === 'WhatsApp' ? 'whatsapp' : 'call';
     const opt = (n) => !!form.querySelector<HTMLInputElement>(`input[name="${n}"]`)?.checked;
@@ -413,7 +415,7 @@ export function initDesk({ lenis }: { lenis?: Lenis } = {}) {
         whatsapp_opt_in: opt('whatsapp_opt_in'), email_opt_in: opt('email_opt_in'),
         consent_wording: consent || null,
       });
-      return r?.reference || null;
+      return r?.reference ? { reference: r.reference, reply: r.reply || null } : null;
     } catch (e) {
       console.warn('Enquiry not sent to the Arifa API; using the email app.', e instanceof ApiError ? `${e.status} ${e.reason || ''}` : e);
       return null;

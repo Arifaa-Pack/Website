@@ -185,6 +185,7 @@ export const ar: Dict = {
   "From": "من",
   "Who’s asking?": "من يسأل؟",
   "Your name *": "اسمك *",
+  "Your name": "اسمك",
   "Company": "الشركة",
   "Restaurant": "مطعم",
   "Catering": "تموين",

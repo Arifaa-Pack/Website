@@ -342,19 +342,20 @@ export async function sendEvent(type: EventType, { seconds, context }: { seconds
   }
 }
 
-/** the Contact page's enquiry desk, sent to the CRM (instead of the email app). Returns its reference. */
+/** the Contact page's enquiry desk, sent to the CRM (instead of the email app). Returns its reference,
+ *  and `reply`: with a chat open, the assistant's follow-up question (null without one). */
 export async function sendEnquiry(fields: Record<string, unknown>) {
   const s = load();
   const body = s
     ? { ...fields, session_id: s.session_id } // (joins the visitor's conversation, if there is one)
     : { ...fields, turnstile_token: await turnstileToken() };
   try {
-    return await call<{ ok: boolean; reference: string }>('/v1/public/enquiries', body, s?.session_token);
+    return await call<{ ok: boolean; reference: string; reply?: string | null }>('/v1/public/enquiries', body, s?.session_token);
   } catch (e) {
     // the conversation's pass has expired: send it on its own, with a fresh robot check
     if (s && e instanceof ApiError && (e.status === 401 || e.status === 403)) {
       store(null);
-      return call<{ ok: boolean; reference: string }>('/v1/public/enquiries', { ...fields, turnstile_token: await turnstileToken() });
+      return call<{ ok: boolean; reference: string; reply?: string | null }>('/v1/public/enquiries', { ...fields, turnstile_token: await turnstileToken() });
     }
     throw e;
   }

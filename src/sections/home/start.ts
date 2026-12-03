@@ -7,7 +7,6 @@ import { initLine } from '@/sections/home/line';
 import { initRange } from '@/sections/home/range';
 import { initFloor } from '@/sections/home/floor';
 import { initServices } from './servicesClient';
-import { initQuote } from './quote';
 import { whenRenderer } from '@/three/renderers';
 
 export function start() {
@@ -24,7 +23,6 @@ export function start() {
       initRange();
       initFloor();
       initServices();
-      initQuote();
       return {
         intro() {
           const entrance = hero.intro();
