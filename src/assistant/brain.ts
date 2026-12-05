@@ -48,7 +48,7 @@ export function createBrain() {
         online = true;
         console.info('[Arifa] answered by the backend');
         // handed over: a person takes it from here (or the site's AI budget is used up): WhatsApp is offered too (§4)
-        if (r.handed_over) return { say: r.reply ? `${r.reply}\n\n${handedOver}` : handedOver, whatsapp: whatsappLink() };
+        if (r.handed_over) return { say: r.reply || handedOver, whatsapp: whatsappLink() };
         return { say: r.reply || tc('One moment, a member of our team is with you.') };
       } catch (e) {
         const status = e instanceof ApiError ? e.status : 0;
