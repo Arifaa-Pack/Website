@@ -174,6 +174,7 @@ export const arClient: Dict = {
   "Voice needs Chrome or Edge, opened at localhost or https.": "تتطلب الميزة الصوتية متصفح Chrome أو Edge، عبر localhost أو https.",
   "I can’t reach the speech service right now. Please try again in a moment.": "لا أستطيع الوصول إلى خدمة الكلام حالياً. يُرجى المحاولة بعد قليل.",
   "Our sales team is preparing your quotation; you’ll receive it on WhatsApp shortly.": "فريق المبيعات يُعدّ عرض السعر الخاص بك، وستصلك على واتساب قريباً.",
+  "A member of our sales team will continue with you shortly.": "سيتابع معك أحد أعضاء فريق المبيعات قريباً.",
   "One moment, a member of our team is with you.": "لحظة من فضلك، أحد أعضاء فريقنا معك الآن.",
   "Please slow down a moment, then try again.": "تمهّل قليلاً من فضلك، ثم حاول مرة أخرى.",
   "Sorry, I couldn’t take that message. Could you say it another way?": "عذراً، لم أتمكن من استلام هذه الرسالة. هل يمكنك قولها بطريقة أخرى؟",

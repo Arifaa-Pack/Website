@@ -32,7 +32,9 @@ export function createBrain() {
   return {
     async reply(text: string, opts: TurnOpts = {}): Promise<Turn> {
       if (!apiEnabled()) { online = false; return unavailable(); }
-      const handedOver = tc('Our sales team is preparing your quotation; you’ll receive it on WhatsApp shortly.');
+      // 4 Dec (backend Bug_Fix_1): the quotation goes to ONE channel the backend picks (WhatsApp, Telegram or
+      // email) and the assistant's reply already says which: no fixed "on WhatsApp" line
+      const handedOver = tc('A member of our sales team will continue with you shortly.');
       try {
         // the reply's language is the backend's to choose from what the visitor writes (six languages:
         // WEBSITE_API.md §2); the page's own language goes in context.locale, and starts the session
@@ -46,7 +48,7 @@ export function createBrain() {
         online = true;
         console.info('[Arifa] answered by the backend');
         // handed over: a person takes it from here (or the site's AI budget is used up): WhatsApp is offered too (§4)
-        if (r.handed_over) return { say: r.reply ? `${r.reply}\n\n${handedOver}` : handedOver, whatsapp: whatsappLink() };
+        if (r.handed_over) return { say: r.reply || handedOver, whatsapp: whatsappLink() };
         return { say: r.reply || tc('One moment, a member of our team is with you.') };
       } catch (e) {
         const status = e instanceof ApiError ? e.status : 0;
