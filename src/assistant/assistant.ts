@@ -52,7 +52,7 @@ const VOICE_LABEL: Record<string, string> = Object.fromEntries(Object.entries({
   unavailable: 'Voice isn’t available right now. You can type instead.',
 }).map(([k, v]) => [k, tc(v)]));
 
-// what the orb's caption says while she is on voice (the leaf, tapped once)
+// what the orb's caption says while she is on voice (the mic in the chat, tapped)
 const ORB_LABEL: Record<string, string> = Object.fromEntries(Object.entries({
   connecting: 'Connecting…',
   rejoining: 'Reconnecting…',
@@ -60,7 +60,7 @@ const ORB_LABEL: Record<string, string> = Object.fromEntries(Object.entries({
   thinking: 'Thinking…',
   speaking: 'Arifa',
   tap: 'Tap the leaf to hear Arifa',
-  unavailable: 'Voice isn’t available right now. Double-tap the leaf to type.',
+  unavailable: 'Voice isn’t available right now. You can type instead.',
 }).map(([k, v]) => [k, tc(v)]));
 const HINT = 'arifa-dock-hint';
 
@@ -74,9 +74,21 @@ export type HeroAssist = {
   setHub?(on: boolean): void;
 };
 
+// what the pages' start scripts use (the same shape when the page has no assistant)
+type AssistApi = {
+  handoff(id: string): void;
+  start(o?: { quiet?: boolean }): Promise<void>;
+  opening(h?: HeroAssist | null): Promise<void>;
+  arrive(): Promise<void>;
+};
+
 export function initAssistant({ page, lenis, hero: heroIn = null }: { page: PageName; lenis?: Lenis; hero?: HeroAssist | null }) {
   const card = document.querySelector<HTMLElement>('[data-assist]');
   if (!card) return { handoff(_id: string) {}, async start(_o: { quiet?: boolean } = {}) {}, async opening(_h?: HeroAssist | null) {}, async arrive() {} };
+  // already set up on this page (the dev server's hot reload runs the page script again): hand back the
+  // same assistant, so the leaf, the chat and their listeners are never built twice
+  const prior = (card as HTMLElement & { __arifa?: AssistApi }).__arifa;
+  if (prior) return prior;
   let hero = heroIn; // (home: the hero's ring, handed over by opening())
   const greeting = card.dataset.greeting || GREETING; // (the CMS's greeting, site.assistant, when it has one)
   const log = card.querySelector<HTMLElement>('[data-assist-log]');
@@ -90,6 +102,14 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
   const capState = capEl?.querySelector<HTMLElement>('[data-assist-cap-state]');
   const capLine = capEl?.querySelector<HTMLElement>('[data-assist-cap-line]');
   const pointer = document.querySelector<HTMLElement>('[data-assist-cursor]');
+  // phone: the bar at the foot of the screen stands in for the leaf (the chat slides up from it).
+  // (the same breakpoint as env.small, read live: a turned phone or a resized window follows it)
+  const bar = document.querySelector<HTMLElement>('[data-assist-bar]');
+  const barDone = bar?.querySelector<HTMLElement>('[data-assist-bar-done]');
+  const barLive = bar?.querySelector<HTMLElement>('[data-assist-bar-live]');
+  const barMic = bar?.querySelector<HTMLElement>('[data-assist-bar-mic]');
+  const phoneMq = window.matchMedia('(max-width: 720px)');
+  const phone = () => !!bar && phoneMq.matches;
   let families: FamilyInfo[] = [];
   try { families = JSON.parse(document.getElementById('family-data').textContent); } catch { /* none */ }
   const fam = (id) => families.find((f) => f.id === id);
@@ -108,8 +128,10 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
       svg.removeAttribute('class');
       return svg;
     };
-    leafBox.appendChild(make('arifa-leaf-dock'));
-    card.querySelector<HTMLElement>('[data-assist-badge]').appendChild(make('arifa-leaf-badge'));
+    // (replace, never add: one leaf in the dock and one in the badge, however often this runs)
+    leafBox.replaceChildren(make('arifa-leaf-dock'));
+    card.querySelector<HTMLElement>('[data-assist-badge]').replaceChildren(make('arifa-leaf-badge'));
+    bar?.querySelector<HTMLElement>('[data-assist-bar-leaf]')?.replaceChildren(make('arifa-leaf-bar'));
   }
 
   const state = load();
@@ -132,6 +154,17 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
     save(state);
   };
   const trim = () => { while (log.children.length > 5) log.firstElementChild.remove(); };
+  // phone: the one line the closed bar says. 'done': what she did on the page (✓); 'note': a word from
+  // her while the chat is closed. Kept from page to page (state.done) until the next turn starts
+  const barLine = (text: string | null, kind: 'done' | 'note' = 'done') => {
+    state.done = text ? { text, kind } : null;
+    save(state);
+    if (!bar) return;
+    barDone.textContent = text || '';
+    bar.dataset.kind = kind;
+    bar.classList.toggle('is-done', !!text);
+    if (text && !env.reduced) { bar.classList.remove('is-news'); void bar.offsetWidth; bar.classList.add('is-news'); }
+  };
   const bubble = (who, text) => {
     const li = document.createElement('li');
     li.className = `assist__msg assist__msg--${who}`;
@@ -183,7 +216,7 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
     }
     capEl.classList.remove('is-on-page');
     delete capEl.dataset.side;
-    const r = dock.getBoundingClientRect();
+    const r = (phone() ? bar : dock).getBoundingClientRect(); // (phone: above the bar)
     const w = capEl.offsetWidth || 260;
     const left = r.left + r.width / 2 < innerWidth / 2;
     const high = r.top + r.height / 2 < innerHeight / 2;
@@ -233,6 +266,12 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
     mic.setAttribute('aria-label', tc(liveVoice ? 'End the voice call' : 'Talk to Arifa'));
     voiceEl.textContent = VOICE_LABEL[s] || '';
     dock.dataset.voice = s;
+    if (bar) {
+      bar.dataset.voice = s;
+      barLive.textContent = ORB_LABEL[s] || '';
+      barMic.setAttribute('aria-pressed', String(!!liveVoice));
+      barMic.setAttribute('aria-label', mic.getAttribute('aria-label'));
+    }
     if (orb && capState) { capState.textContent = ORB_LABEL[s] || ''; placeCap(); }
   };
 
@@ -305,6 +344,8 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
   // the leaf moved by the visitor: the card opens beside it (above it, or below it near the top),
   // on the side of the page with room for it
   const placeNearDock = () => {
+    // phone: the chat is a sheet over the foot of the screen (assistant.css), wherever the leaf was left
+    if (phone()) { card.classList.remove('is-free'); Object.assign(card.style, { left: '', top: '', bottom: '', right: '' }); return; }
     const moved = dock.classList.contains('is-moved') && !dock.hidden;
     card.classList.toggle('is-free', moved);
     if (!moved) { Object.assign(card.style, { left: '', top: '', bottom: '', right: '' }); return; }
@@ -362,7 +403,7 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
   const setPointer = () => gsap.set(pointer, { x: pos.x, y: pos.y });
   const showPointer = () => {
     if (+getComputedStyle(pointer).opacity > 0.5) return;
-    [pos.x, pos.y] = isDocked() ? centre(leafBox) : [innerWidth / 2, innerHeight / 2];
+    [pos.x, pos.y] = isDocked() ? centre(phone() ? bar.querySelector('.assist-bar__leaf') : leafBox) : [innerWidth / 2, innerHeight / 2];
     setPointer();
     gsap.to(pointer, { opacity: 1, scale: 1, duration: 0.35, ease: 'back.out(2)' });
   };
@@ -614,6 +655,9 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
     const picked = pickContact(text); // (sent after the message: see the end of this turn)
     chips([]);
     setVoiceState(liveVoice ? 'listening' : 'thinking');
+    lastShown = null;
+    if (state.done) barLine(null);
+    if (phone() && card.hidden && !orb) showCap(ORB_LABEL.thinking); // (typed in the bar: she answers over the page)
     try {
       // the actions arrive while the reply is still being written: what stays on this page runs at
       // once (the page moves straight away); what leaves it waits until the reply has been shown
@@ -621,14 +665,36 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
       const out = await brain.reply(text, { input, onAction: (a) => (leavesPage(a) ? later.push(a) : enqueue(a)) });
       sendPicked(picked); // the message has reached the backend: now the details it held go to /contact
       showSource();
+      // phone, chat closed: her answer shows over the page (beside what she shows, else above the bar)
+      if (phone() && card.hidden && !orb && out.say) showCap(tc('Arifa'), out.say, { hideIn: 15000 });
       await say(out.say);
       if (out.whatsapp) whatsapp(out.whatsapp);
       await queue;
+      // phone: once she has done it, the chat folds back into the bar, which says what she did; what she
+      // showed is outlined on the page. Going to another page, it arrives there folded, with that line
+      if (phone() && !later.length) {
+        if (!card.hidden) await foldWhenDone(out.say);
+        else if (lastShown && !orb) barLine(out.say);
+      }
+      if (phone() && later.length && !orb && !liveVoice) { barLine(out.say); keepOpen(false); }
       later.forEach(enqueue);
       await queue;
     } finally {
       release();
     }
+  }
+  // phone: the half-screen chat folds back into the bar once this turn has changed the page
+  async function foldWhenDone(reply: string) {
+    const done = lastShown;
+    if (!done || card.hidden || orb || liveVoice) return;
+    await wait(env.reduced ? 0 : 0.9); // (a moment to see her answer)
+    const input = card.querySelector<HTMLInputElement>('[data-assist-type] input');
+    if (card.hidden || !phone() || input?.value) return; // (closed already, or the visitor is typing again)
+    input?.blur();
+    barLine(reply);
+    card.hidden = true;
+    keepOpen(false);
+    pointAt(done);
   }
   // the backend can't answer: WhatsApp click-to-chat is the way through (WEBSITE_API.md §4)
   function whatsapp(href: string) {
@@ -653,6 +719,7 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
   const doneActions = new Set<string>(); // (an action id is done once, even if it arrives twice)
   let queue: Promise<void> = Promise.resolve();
   let queueGen = 0;
+  let lastShown: SiteAction | null = null; // (what this turn put on the page, to point at once the chat folds)
   function enqueue(a: SiteAction) {
     if (!a?.type) return;
     if (a.id) { if (doneActions.has(a.id)) return; doneActions.add(a.id); }
@@ -660,7 +727,7 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
     queue = queue.then(() => (gen === queueGen ? runAction(a) : undefined)).catch((e) => console.warn('[Arifa] action failed:', a.type, e));
   }
   function backendActions(list: SiteAction[] = []) { list.forEach(enqueue); }
-  const stopQueue = (e: Event) => { if (!card.contains(e.target as Node) && !(e.target as Element)?.closest?.('.assist-dock')) queueGen++; };
+  const stopQueue = (e: Event) => { if (!card.contains(e.target as Node) && !(e.target as Element)?.closest?.('.assist-dock, .assist-bar')) queueGen++; };
   ['wheel', 'touchmove', 'pointerdown', 'keydown'].forEach((t) => window.addEventListener(t, stopQueue, { passive: true, capture: true }));
 
   // where an action lands, in this page's language (the chat's language doesn't matter)
@@ -733,6 +800,7 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
       // the assistant asks in her own words; the visitor's answer is picked up by captureContact()
       case 'ask_contact': expecting = Object.fromEntries((a.fields?.length ? a.fields : ['name', 'phone', 'email']).map((f: string) => [f, true])); break;
     }
+    if (['show_family', 'show_product', 'navigate', 'scroll_to', 'factory_tour', 'add_to_enquiry'].includes(a.type)) lastShown = a;
     pointAt(a);
   }
   // what she talks about after an action: the product's card or its quick view, the first card of a
@@ -796,7 +864,12 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
       // the text box is closed: she says it over the page, beside the leaf (the chat keeps the line)
       if (!isDocked()) { dock.hidden = false; state.docked = true; save(state); }
       backendActions(out.actions);
-      if (out.reply) { bubble('bot', out.reply); remember('bot', out.reply); showCap(tc('Arifa'), out.reply, { hideIn: 12000 }); }
+      if (out.reply) {
+        bubble('bot', out.reply);
+        remember('bot', out.reply);
+        if (phone()) barLine(out.reply, 'note'); // (phone: in the bar)
+        else showCap(tc('Arifa'), out.reply, { hideIn: 12000 });
+      }
       return;
     }
     if (out.reply) await say(out.reply);
@@ -855,7 +928,7 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
         },
         onNeedTap: (needed) => { needTap = needed; if (needed) setVoiceState('tap'); else setVoiceState('listening'); },
         onLine: (text, me) => { if (me) { bubble('you', text); captureContact(text); } else shown(text); if (orb) showCap(me ? tc('You') : ORB_LABEL.speaking, text); },
-        onLevel: (v) => { const x = v.toFixed(3); card.style.setProperty('--lvl', x); dock.style.setProperty('--lvl', x); },
+        onLevel: (v) => { const x = v.toFixed(3); card.style.setProperty('--lvl', x); dock.style.setProperty('--lvl', x); bar?.style.setProperty('--lvl', x); },
         onAction: (a) => enqueue(a), // (the agent's site actions during the call)
       });
       rememberCall(true);
@@ -867,10 +940,11 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
       setVoiceState('unavailable');
     }
   }
-  mic.addEventListener('click', () => { toggleVoice(); });
+  mic.addEventListener('click', () => { micTap(); });
 
-  // ── the orb: the leaf tapped once. It swirls in our greens while she listens and speaks; what is
-  // said shows beside it. Tapped again, the call ends. (Double-tap: the text box, below.) ──
+  // ── the orb: the mic in the chat, tapped. The chat folds into the leaf, which swirls in our greens
+  // while she listens and speaks; what is said shows beside it. A tap on the leaf ends the call and
+  // brings the chat back, with what was said in it. ──
   const remember_orb = (on: boolean) => { if (!!state.orb !== on) { state.orb = on; save(state); } };
   async function orbOn({ rejoin = false } = {}) {
     orb = true;
@@ -879,12 +953,21 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
     dock.classList.add('is-voice');
     showCap(ORB_LABEL[rejoin ? 'rejoining' : 'connecting']);
     if (!liveVoice) await toggleVoice({ rejoin });
-    // no voice here (no backend, Sinhala, a mic refused): say so, then fold back into the leaf
+    // no voice here (no backend, Sinhala, a mic refused): say so, and give the chat back to type in
     if (!liveVoice && orb) {
-      showCap(ORB_LABEL.unavailable, '', { hideIn: 4500 });
       dock.classList.remove('is-voice');
       orb = false;
       remember_orb(false);
+      setVoiceState('unavailable');
+      // phone: the mic is in the bar, so the bar says so for a moment; the chat stays closed (its arrow opens it)
+      if (phone()) {
+        hideCap();
+        const note = ORB_LABEL.unavailable;
+        barLine(note, 'note');
+        setTimeout(() => { if (state.done?.text === note) barLine(null); }, 5000);
+        return;
+      }
+      if (card.hidden) openText();
     }
   }
   function orbOff({ endCall = false } = {}) {
@@ -894,42 +977,123 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
     hideCap();
     if (endCall && liveVoice) { const v = liveVoice; liveVoice = null; rememberCall(false); v.stop(); setVoiceState('off'); }
   }
-  // a tap on the leaf: the orb on, or off (a call that is on ends with it)
-  function tapLeaf() {
-    if (!card.hidden) {
-      // the text box was open: it folds away, and a call already on carries on in the orb
-      card.hidden = true;
-      keepOpen(false);
-      if (liveVoice) { orb = true; remember_orb(true); dock.classList.add('is-voice'); showCap(ORB_LABEL.listening); return; }
-    }
-    if (orb || liveVoice) orbOff({ endCall: true });
-    else orbOn();
+  // the mic in the chat: the chat folds away and the orb (her listening animation) starts the call;
+  // tapped while a call is on, it ends the call
+  function micTap() {
+    if (liveVoice && needTap) { liveVoice.resume(); return; } // (the browser held her voice back: this tap plays it)
+    if (liveVoice) { orbOff({ endCall: true }); return; }
+    card.hidden = true;
+    keepOpen(false);
+    orbOn();
   }
-  // a double-tap: the text box (a call that is on carries on there, with the card's mic)
-  function openText() {
+  // a tap on the leaf: the chat opens (or closes). While the orb is on, the tap ends the call and the
+  // chat comes back with the conversation in it
+  function tapLeaf() {
+    if (liveVoice && needTap) { liveVoice.resume(); return; }
+    if (orb) { orbOff({ endCall: true }); if (card.hidden) openText(); return; }
+    openText();
+  }
+  // the chat (text box): open it, or close it when it is open
+  function openText(focus = true) {
     if (orb) { orb = false; remember_orb(false); dock.classList.remove('is-voice'); hideCap(); }
     if (!card.hidden) { card.hidden = true; keepOpen(false); return; }
     hideCap();
     keepOpen(true);
     openCard(true);
-    gsap.from(card, { opacity: 0, y: 14, duration: 0.45, ease: 'expo.out' });
+    if (!phone()) gsap.from(card, { opacity: 0, y: 14, duration: 0.45, ease: 'expo.out' }); // (phone: it slides up, assistant.css)
     if (!log.children.length) { bubble('bot', greeting); chips(SUGGEST); }
-    card.querySelector<HTMLInputElement>('[data-assist-type] input')?.focus({ preventScroll: true });
+    log.scrollTop = log.scrollHeight;
+    if (focus) card.querySelector<HTMLInputElement>('[data-assist-type] input')?.focus({ preventScroll: true });
   }
   capEl?.querySelector<HTMLElement>('[data-assist-cap-open]')?.addEventListener('click', () => { if (card.hidden) openText(); });
   initDock(dock, {
     onTap: tapLeaf,
-    onDoubleTap: openText,
     onMove: () => { if (!card.hidden && card.classList.contains('is-docked')) placeNearDock(); placeCap(); },
   });
   window.addEventListener('resize', () => { placeCap(); if (!card.hidden && card.classList.contains('is-docked')) placeNearDock(); });
   // the first time the leaf shows, it says what it does (once per visitor)
   const hintOnce = () => {
-    if (dock.hidden || !card.hidden || orb) return;
+    if (dock.hidden || !card.hidden || orb || phone()) return; // (phone: the bar says what it does)
     try { if (localStorage.getItem(HINT)) return; localStorage.setItem(HINT, '1'); } catch { return; }
-    setTimeout(() => { if (!orb && card.hidden) showCap(tc('Tap to talk · double-tap to type'), tc('Drag the leaf anywhere you like.'), { hideIn: 5000 }); }, 900);
+    setTimeout(() => { if (!orb && card.hidden) showCap(tc('Tap to chat · use the mic to talk'), tc('Drag the leaf anywhere you like.'), { hideIn: 5000 }); }, 900);
   };
   new MutationObserver(hintOnce).observe(dock, { attributes: true, attributeFilter: ['hidden'] });
+
+  // ── phone: the bar. It shows when the leaf would, swirls when the leaf would (the orb), and opens the
+  // chat: its words (with the keyboard) or its arrow (without). The chat folds back with its own arrow,
+  // ✕, or a swipe down from its top edge ──
+  if (bar) {
+    // the bar is a text box of its own: tapping it opens only the keyboard, and what's typed is a turn
+    // (the chat stays closed; her answer shows over the page)
+    const barForm = bar.querySelector<HTMLFormElement>('[data-assist-bar-form]');
+    const barInput = barForm.querySelector<HTMLInputElement>('input');
+    const typing = () => bar.classList.toggle('has-text', !!barInput.value.trim());
+    barInput.addEventListener('input', typing);
+    barForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = barInput.value.trim();
+      if (!text) return;
+      barInput.value = '';
+      typing();
+      barInput.blur(); // (the keyboard goes down, so the page and her answer are in view)
+      bubble('you', text);
+      keepOpen(false); // (typed in the bar: the next page doesn't open the chat by itself)
+      if (liveVoice) { liveVoice.sendText(text); captureContact(text); return; }
+      handle(text, 'text');
+    });
+    // the arrow: the whole conversation (anything half-typed in the bar goes with it)
+    bar.querySelector<HTMLElement>('[data-assist-bar-up]').addEventListener('click', () => {
+      if (orb) { tapLeaf(); return; }
+      if (!card.hidden) return;
+      const half = barInput.value;
+      barInput.value = '';
+      typing();
+      openText(!!half);
+      if (half) card.querySelector<HTMLInputElement>('[data-assist-type] input').value = half;
+    });
+    barMic.addEventListener('click', () => { micTap(); });
+    const syncBar = () => {
+      bar.hidden = dock.hidden;
+      bar.classList.toggle('is-voice', dock.classList.contains('is-voice'));
+      document.documentElement.classList.toggle('has-abar', !dock.hidden);
+    };
+    new MutationObserver(syncBar).observe(dock, { attributes: true, attributeFilter: ['hidden', 'class'] });
+    syncBar();
+    if (state.done?.text) barLine(state.done.text, state.done.kind);
+  }
+  const fold = () => { card.hidden = true; keepOpen(false); };
+  card.querySelector<HTMLElement>('[data-assist-min]')?.addEventListener('click', fold);
+  let drag: { y: number; dy: number } | null = null;
+  card.addEventListener('touchstart', (e) => {
+    if (!phone() || (e.target as Element).closest('button, input, a, .assist__log')) return;
+    drag = { y: e.touches[0].clientY, dy: 0 };
+    card.classList.add('is-dragging');
+  }, { passive: true });
+  card.addEventListener('touchmove', (e) => {
+    if (!drag) return;
+    drag.dy = Math.max(0, e.touches[0].clientY - drag.y);
+    card.style.translate = `0 ${drag.dy}px`;
+  }, { passive: true });
+  const dragEnd = () => {
+    if (!drag) return;
+    const far = drag.dy > 70;
+    drag = null;
+    card.classList.remove('is-dragging');
+    if (far) fold(); // (it carries on down from where the finger left it)
+    card.style.translate = '';
+  };
+  card.addEventListener('touchend', dragEnd);
+  card.addEventListener('touchcancel', dragEnd);
+  // the phone's keyboard: the bar and the sheet ride up on it (phones lay the keyboard over fixed things)
+  const vv = window.visualViewport;
+  const onKeyboard = () => {
+    if (!vv) return;
+    const kb = phone() ? Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) : 0;
+    document.documentElement.style.setProperty('--kb', `${kb}px`);
+    document.documentElement.classList.toggle('kb-open', kb > 40);
+  };
+  vv?.addEventListener('resize', onKeyboard);
+  vv?.addEventListener('scroll', onKeyboard);
   // ✕ closes her: a call that is on ends with her
 
   // the text box: what's typed is a turn. During a call it goes into the call (kx.chat.in), so voice
@@ -949,7 +1113,8 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
   card.querySelector<HTMLElement>('[data-assist-close]').addEventListener('click', () => {
     keepOpen(false); // (only ✕ closes her for good: the next page starts with her docked)
     if (liveVoice) { const v = liveVoice; liveVoice = null; rememberCall(false); v.stop(); setVoiceState('off'); }
-    gsap.to(card, { opacity: 0, y: 12, duration: 0.3, ease: 'power2.in', onComplete: () => { card.hidden = true; gsap.set(card, { clearProps: 'opacity,transform' }); } });
+    if (phone()) card.hidden = true; // (it slides down, assistant.css)
+    else gsap.to(card, { opacity: 0, y: 12, duration: 0.3, ease: 'power2.in', onComplete: () => { card.hidden = true; gsap.set(card, { clearProps: 'opacity,transform' }); } });
     if (!isDocked()) { dock.hidden = false; state.docked = true; save(state); gsap.from(leafBox, { scale: 0, duration: 0.6, ease: 'back.out(2)' }); }
   });
   // the greeting card belongs to the hero: it steps aside once you scroll on
@@ -967,17 +1132,20 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
   setVoiceState('off');
   if (state.docked) dock.hidden = false;
 
-  // a refresh (the visitor reloaded this page) starts her afresh: closed, no conversation on screen, as on a
-  // first visit. Moving to another page is not a refresh: she stays open with the conversation (below).
-  // (the backend conversation itself carries on, so a refresh doesn't use up one of the visitor's sessions)
+  // a refresh (the visitor reloaded this page) keeps the conversation: the same lines come back, open
+  // if she was open, and she does not greet the visitor again. Only what was mid-way stops: an action
+  // carrying on from the last page, and a call (the browser needs a new tap before the mic opens again).
+  // (the backend conversation carries on too, so a refresh doesn't use up one of the visitor's sessions)
   const navType = (performance.getEntriesByType?.('navigation')?.[0] as PerformanceNavigationTiming | undefined)?.type;
   if (navType === 'reload') {
-    Object.assign(state, { open: false, log: [], pending: null, docked: false, voice: false, orb: false, contact: state.contact });
+    Object.assign(state, { pending: null, voice: false, orb: false });
     save(state);
   }
 
-  // a new page, and the visitor was talking to her: she is still open, with the conversation so far
-  if (state.open) {
+  // the conversation so far goes back on screen (a new page or a refresh), so opening her again shows
+  // it instead of a fresh hello; she opens by herself only if the visitor was talking to her
+  const hasLog = (state.log || []).length > 0;
+  if (hasLog) {
     dock.hidden = false;
     state.docked = true;
     (state.log || []).forEach((m: { who: 'you' | 'bot' | 'wa'; text: string }) => {
@@ -998,6 +1166,10 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
       } else li.textContent = m.text;
       log.appendChild(li);
     });
+  }
+  if (state.open) {
+    dock.hidden = false;
+    state.docked = true;
     openCard(true);
     log.scrollTop = log.scrollHeight;
   }
@@ -1017,7 +1189,7 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
   function showSource() { tag.textContent = tc(brain.online() ? 'Live AI' : 'Offline'); }
   tag.textContent = tc(apiEnabled() ? 'Live AI' : 'Offline');
 
-  return {
+  const api = {
     // (kept for the pages' start scripts)
     handoff(familyId) {
       state.pending = { kind: 'family', id: familyId, quiet: true };
@@ -1074,4 +1246,6 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
       }
     },
   };
+  (card as HTMLElement & { __arifa?: AssistApi }).__arifa = api;
+  return api;
 }

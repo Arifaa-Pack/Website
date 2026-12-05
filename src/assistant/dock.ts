@@ -1,18 +1,15 @@
 /*
-  The leaf (Arifa's dock): drag it anywhere on the page, tap it to talk, double-tap it to type.
+  The leaf (Arifa's dock): drag it anywhere on the page, tap it to open the chat.
 
   · Drag: press and move more than a few pixels. It stays inside the window (below the header) and
     keeps its place from page to page and visit to visit (localStorage, as a share of the window, so a
     resize or a phone turned sideways keeps it on screen).
-  · Tap: `onTap` (assistant.ts: the voice orb, listening in the corner).
-  · Double-tap: `onDoubleTap` (assistant.ts: the text box).
-  · Keyboard: Enter / Space is the text box (a screen-reader user gets the typed chat, not a sudden
-    microphone); the arrow keys move the leaf.
+  · Tap (or Enter / Space): `onTap` (assistant.ts: the chat opens; its mic starts the voice orb).
+  · Keyboard: the arrow keys move the leaf.
   A drag is never a tap: letting go after a drag does nothing else.
 */
 const KEY = 'arifa-dock-pos';
 const MOVE = 6; // px before a press becomes a drag
-const DOUBLE = 280; // ms between two taps for a double-tap
 const TOP = 84; // keep clear of the header
 
 type Pos = { x: number; y: number }; // (the leaf's top-left, as a share of the free room)
@@ -26,7 +23,7 @@ export type DockControl = {
   reset(): void;
 };
 
-export function initDock(dock: HTMLElement, { onTap, onDoubleTap, onMove }: { onTap: () => void; onDoubleTap: () => void; onMove?: () => void }): DockControl {
+export function initDock(dock: HTMLElement, { onTap, onMove }: { onTap: () => void; onMove?: () => void }): DockControl {
   let pos: Pos | null = null;
   try { pos = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { /* private mode */ }
 
@@ -89,14 +86,10 @@ export function initDock(dock: HTMLElement, { onTap, onDoubleTap, onMove }: { on
   dock.addEventListener('pointerup', end);
   dock.addEventListener('pointercancel', end);
 
-  // ── tap / double-tap ──
-  let pending: ReturnType<typeof setTimeout> | null = null;
+  // ── tap: straight away (no waiting to see whether a second tap follows) ──
   dock.addEventListener('click', (e) => {
     if (justDragged) { e.preventDefault(); return; }
-    // keyboard, or a script (the contact page's "Talk to Arifa"): the text box
-    if (e.detail === 0) { onDoubleTap(); return; }
-    if (pending) { clearTimeout(pending); pending = null; onDoubleTap(); return; }
-    pending = setTimeout(() => { pending = null; onTap(); }, DOUBLE);
+    onTap();
   });
 
   // ── keyboard: the arrows move it ──

@@ -238,7 +238,7 @@ html[lang='ar'] .assist__type svg { transform: scaleX(-1); }
 
 /* ─── the leaf you can move, tap and double-tap (src/assistant/dock.ts) ─────────────────────────────
    Drag it anywhere; tap it and the orb wakes behind it: our greens (lime, leaf, forest) swirling in a
-   disc of smoked glass, swelling with the voice (--lvl). What is heard and said shows beside it in a
+   disc of smoked glass the size of the leaf, swelling with the voice (--lvl). What is heard and said shows beside it in a
    strip of the same smoked glass as her card. Double-tap: the text box. */
 .assist-dock { touch-action: none; cursor: grab; -webkit-tap-highlight-color: transparent; }
 .assist-dock:focus-visible { outline: 2px solid var(--leaf-hi); outline-offset: 8px; border-radius: 50%; }
@@ -247,32 +247,32 @@ html[lang='ar'] .assist__type svg { transform: scaleX(-1); }
 .assist-dock.is-dragging::after { opacity: 0.35; }
 .assist-dock__float { position: relative; z-index: 1; }
 
-/* the orb */
+/* the orb: the same size as the leaf (a circle as tall as the leaf's box, 73 px; 59 px on a phone) */
 .assist-orb {
-  position: absolute; left: 50%; top: 46%; z-index: 0; width: 118px; height: 118px; margin: -59px 0 0 -59px;
+  position: absolute; left: 50%; top: 0; z-index: 0; height: 100%; width: auto; aspect-ratio: 1; translate: -50% 0;
   border-radius: 50%; overflow: hidden; pointer-events: none; isolation: isolate;
   background: radial-gradient(circle at 50% 45%, rgba(24,30,26,0.55), rgba(8,11,9,0.86) 70%);
-  box-shadow: inset 0 0 0 1px rgba(200,238,98,0.18), 0 18px 40px -14px rgba(35,137,63,0.7), 0 0 calc(26px + var(--lvl, 0) * 40px) rgba(140,194,30,calc(0.25 + var(--lvl, 0) * 0.5));
+  box-shadow: inset 0 0 0 1px rgba(200,238,98,0.18), 0 12px 26px -10px rgba(35,137,63,0.7), 0 0 calc(16px + var(--lvl, 0) * 26px) rgba(140,194,30,calc(0.25 + var(--lvl, 0) * 0.5));
   opacity: 0; transform: scale(0.35);
   transition: opacity 0.45s var(--ease), transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .assist-orb i {
   position: absolute; left: 50%; top: 50%; width: 78%; height: 78%; margin: -39% 0 0 -39%; border-radius: 50%;
-  mix-blend-mode: screen; filter: blur(12px); transform-origin: 50% 50%;
+  mix-blend-mode: screen; filter: blur(8px); transform-origin: 50% 50%;
   animation: orb-swirl var(--d, 6s) linear infinite;
 }
 .assist-orb i:nth-child(1) { --d: 5.2s; background: radial-gradient(circle at 30% 30%, #c8ee62 0 38%, transparent 62%); }
 .assist-orb i:nth-child(2) { --d: 7.4s; animation-direction: reverse; background: radial-gradient(circle at 70% 35%, #8cc21e 0 40%, transparent 64%); }
 .assist-orb i:nth-child(3) { --d: 9s; background: radial-gradient(circle at 45% 75%, #23893f 0 44%, transparent 66%); }
-.assist-orb i:nth-child(4) { --d: 4.1s; animation-direction: reverse; width: 46%; height: 46%; margin: -23% 0 0 -23%; filter: blur(9px); background: radial-gradient(circle, rgba(244,241,236,0.85) 0 30%, transparent 70%); opacity: calc(0.25 + var(--lvl, 0) * 0.9); }
+.assist-orb i:nth-child(4) { --d: 4.1s; animation-direction: reverse; width: 46%; height: 46%; margin: -23% 0 0 -23%; filter: blur(6px); background: radial-gradient(circle, rgba(244,241,236,0.85) 0 30%, transparent 70%); opacity: calc(0.25 + var(--lvl, 0) * 0.9); }
 @keyframes orb-swirl {
   0% { transform: rotate(0deg) translateX(9%) scale(1); }
   50% { transform: rotate(180deg) translateX(-7%) scale(1.12); }
   100% { transform: rotate(360deg) translateX(9%) scale(1); }
 }
-.assist-dock.is-voice .assist-orb { opacity: 1; transform: scale(calc(1 + var(--lvl, 0) * 0.22)); transition: opacity 0.45s var(--ease), transform 0.12s linear; }
-/* the leaf rides the orb: still, lit, breathing with the voice */
-.assist-dock.is-voice .assist-dock__float { animation: none; transform: scale(calc(0.78 + var(--lvl, 0) * 0.12)); transition: transform 0.12s linear; }
+.assist-dock.is-voice .assist-orb { opacity: 1; transform: scale(calc(1 + var(--lvl, 0) * 0.08)); transition: opacity 0.45s var(--ease), transform 0.12s linear; }
+/* the leaf rides the orb: still, lit, breathing with the voice (small enough to sit inside the circle) */
+.assist-dock.is-voice .assist-dock__float { animation: none; transform: scale(calc(0.62 + var(--lvl, 0) * 0.08)); transition: transform 0.12s linear; }
 .assist-dock.is-voice .assist-dock__leaf { filter: drop-shadow(0 0 10px rgba(200,238,98,0.55)); }
 .assist-dock.is-voice::after, .assist-dock.is-voice::before { opacity: 0; }
 /* each moment of the call has its own pace */
@@ -334,3 +334,148 @@ html[lang='ar'] .assist__type svg { transform: scaleX(-1); }
 }
 .assist-tag { text-transform: uppercase; }
 .assist-tag[hidden] { display: none; }
+
+/* ─── phone: a dock, not a chat window (assistant.ts → bar, foldWhenDone) ─────────────────────────────
+   Closed, Arifa is a bar at the foot of the screen: the leaf, a text box ("Ask Arifa about any product…":
+   tapping it opens only the keyboard, and her answer shows over the page), the mic and an arrow. Opened, the chat slides up to half the screen and the page stays live above it. When she has
+   done something on the page, it folds back to the bar, which says what she did in one line (✓). */
+.assist__min { display: none; }
+.assist-bar { display: none; }
+@media (max-width: 720px) {
+  :root { --abar-h: 60px; --abar: 0px; }
+  :root.has-abar { --abar: calc(var(--abar-h) + env(safe-area-inset-bottom, 0px)); }
+
+  /* the leaf gives way to the bar (and its hint, its orb, live in the bar) */
+  .assist-dock { display: none !important; }
+
+  /* the bar */
+  .assist-bar {
+    position: fixed; z-index: 93; left: 0; right: 0; bottom: var(--kb, 0px); /* (rides up on the keyboard) */
+    height: var(--abar); min-height: var(--abar-h); padding: 0 10px env(safe-area-inset-bottom, 0px) 12px;
+    display: flex; align-items: center; gap: 8px;
+    background: #0e100f; color: #f4f1ec; border-radius: 16px 16px 0 0;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 -14px 30px -18px rgba(0,0,0,0.55);
+    translate: 0 0;
+    transition: translate 0.5s var(--ease), display 0.5s allow-discrete;
+  }
+  .assist-bar[hidden] { display: none; translate: 0 110%; }
+  .kb-open .assist-bar { height: var(--abar-h); padding-bottom: 0; border-radius: 0; } /* (keyboard up: no home-bar gap) */
+  @starting-style { .assist-bar:not([hidden]) { translate: 0 110%; } }
+  body.menu-open .assist-bar { translate: 0 110%; pointer-events: none; }
+  .assist-bar button { -webkit-tap-highlight-color: transparent; }
+  /* the bar is the text box: the leaf, the input (or her last line over it), and send once there's text */
+  .assist-bar__form { flex: 1; min-width: 0; height: 44px; display: flex; align-items: center; gap: 10px; margin: 0; padding: 0 2px; }
+  .assist-bar__leaf { position: relative; flex: none; width: 30px; height: 30px; display: grid; place-items: center; }
+  .assist-bar__svg { position: relative; z-index: 1; width: 21px; height: 25px; transition: transform 0.4s var(--ease); }
+  .assist-bar__svg svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .assist-bar__field { position: relative; flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; }
+  .assist-bar__input {
+    width: 100%; height: 100%; min-width: 0; padding: 0; border: 0; background: none; color: #f4f1ec;
+    font: inherit; font-size: 16px; /* (16px: iOS doesn't zoom in on it) */
+  }
+  .assist-bar__input::placeholder { color: rgba(236,232,225,0.5); font-size: 0.88rem; }
+  .assist-bar__input:focus { outline: none; }
+  .assist-bar__done, .assist-bar__live {
+    position: absolute; inset: 0; display: none; pointer-events: none; line-height: 44px;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.88rem;
+  }
+  /* her last line sits over the empty box until it's tapped (then the keyboard and the placeholder) */
+  .assist-bar.is-done:not(.has-text) .assist-bar__form:not(:focus-within) .assist-bar__done { display: block; color: #f4f1ec; background: #0e100f; }
+  .assist-bar.is-done[data-kind="done"] .assist-bar__done::before { content: "\2713"; margin-inline-end: 7px; color: var(--leaf-hi); font-weight: 600; }
+  /* send shows once something is typed; the mic and the arrow make way for it */
+  .assist-bar:not(.has-text) .assist-bar__send { display: none; }
+  .assist-bar.has-text .assist-bar__send { display: grid; background: var(--leaf); border-color: transparent; color: #0b0e12; }
+  .assist-bar.has-text .assist-bar__mic, .assist-bar.has-text [data-assist-bar-up] { display: none; }
+  html[lang='ar'] .assist-bar__send svg { transform: scaleX(-1); }
+  /* a new line from her: the leaf gives a small hop */
+  .assist-bar.is-news .assist-bar__svg { animation: abar-hop 0.7s var(--ease); }
+  @keyframes abar-hop { 30% { transform: translateY(-4px) rotate(-8deg) scale(1.12); } 60% { transform: translateY(1px) rotate(3deg); } }
+  .assist-bar__btn {
+    flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 11px;
+    border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.04); color: #ece8e1;
+    transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+  }
+  .assist-bar__btn:active { background: rgba(140,194,30,0.18); border-color: rgba(140,194,30,0.5); }
+  .assist-bar__btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .assist-bar__mic[aria-pressed="true"] { background: linear-gradient(135deg, #c8ee62, #8cc21e 45%, #4f9a26); border-color: transparent; color: #0c1407; }
+
+  /* voice on: the orb swirls round the bar's leaf, and the bar says what she's doing */
+  .assist-bar .assist-orb i { filter: blur(4px); }
+  .assist-bar .assist-orb i:nth-child(4) { filter: blur(3px); }
+  .assist-bar.is-voice .assist-orb { opacity: 1; transform: scale(calc(1 + var(--lvl, 0) * 0.1)); transition: opacity 0.45s var(--ease), transform 0.12s linear; }
+  .assist-bar.is-voice .assist-bar__svg { transform: scale(calc(0.62 + var(--lvl, 0) * 0.08)); filter: drop-shadow(0 0 6px rgba(200,238,98,0.55)); }
+  .assist-bar.is-voice[data-voice="connecting"] .assist-orb, .assist-bar.is-voice[data-voice="rejoining"] .assist-orb, .assist-bar.is-voice[data-voice="tap"] .assist-orb { animation: orb-breathe 1.4s ease-in-out infinite; }
+  .assist-bar.is-voice[data-voice="speaking"] .assist-orb i { animation-duration: calc(var(--d) * 0.7); }
+  .assist-bar.is-voice[data-voice="thinking"] .assist-orb i { animation-duration: calc(var(--d) * 0.45); }
+  .assist-bar.is-voice .assist-bar__input, .assist-bar.is-voice .assist-bar__done, .assist-bar.is-voice .assist-bar__send { display: none !important; }
+  .assist-bar.is-voice .assist-bar__live { display: block; color: var(--leaf-hi); font-family: var(--f-mono, monospace); font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; }
+
+  /* the chat: a sheet over the bottom half of the screen, sliding up from the bar */
+  .assist, .assist.is-docked, .assist.is-free, .assist.is-invite {
+    left: 0 !important; right: 0 !important; top: auto !important; bottom: var(--kb, 0px) !important;
+    width: 100% !important; height: min(54dvh, 480px); max-height: calc(100dvh - var(--kb, 0px) - 72px);
+    z-index: 94; display: flex; flex-direction: column; gap: 10px;
+    padding: 22px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-radius: 20px 20px 0 0; opacity: 1;
+    translate: 0 0;
+    transition: translate 0.55s var(--ease), display 0.55s allow-discrete;
+  }
+  .assist[hidden] { display: none; translate: 0 100%; transition-duration: 0.38s; transition-timing-function: cubic-bezier(0.55, 0, 0.8, 0.3); }
+  @starting-style { .assist:not([hidden]) { translate: 0 100%; } }
+  .assist.is-dragging { transition: none; }
+  .assist.is-away { opacity: 1; pointer-events: auto; }
+  .assist::after, .assist.is-docked::after { display: none; }
+  /* the handle on its top edge (swipe it down to fold the chat) */
+  .assist::before {
+    content: ""; position: absolute; left: 50%; top: 8px; width: 38px; height: 4px; margin-left: -19px; border-radius: 2px;
+    background: rgba(236,232,225,0.22);
+  }
+  .assist__bg {
+    background: #0e100f; -webkit-backdrop-filter: none; backdrop-filter: none;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.07), 0 -24px 60px -24px rgba(0,0,0,0.6);
+  }
+  .assist__bg::before { display: none; }
+  .assist__head { flex: none; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.07); }
+  .assist__badge { width: 17px; height: 20px; }
+  .assist__name { font-size: 0.66rem; }
+  .assist__min, .assist__close {
+    display: grid; place-items: center; flex: none; width: 32px; height: 32px; margin: 0; border-radius: 50%;
+    color: rgba(236,232,225,0.7); background: none; border: 0;
+  }
+  .assist__min:active, .assist__close:active { background: rgba(255,255,255,0.1); }
+  .assist__min svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .assist__close svg { width: 12px; height: 12px; }
+  .assist__mic { width: 30px; height: 30px; }
+
+  /* the whole conversation, scrolling in the sheet */
+  .assist__log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; padding: 2px 0 4px; }
+  .assist__log:empty { display: flex; }
+  .assist__msg, .assist__msg:not(:nth-last-child(-n+2)), .assist__msg:nth-last-child(2) {
+    display: block; opacity: 1; font-size: 0.92rem; white-space: normal; overflow: visible; text-overflow: clip; text-shadow: none;
+  }
+  .assist__msg--bot, .assist__msg--bot:nth-last-child(2) { white-space: pre-line; }
+  .assist__msg--you {
+    align-self: stretch; padding: 10px 13px; border-radius: 12px; font-style: normal; color: #f4f1ec;
+    background: rgba(255,255,255,0.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1);
+  }
+  .assist__msg--you::before { content: none; }
+  .assist__msg .w { color: rgba(244,241,236,0.32); }
+  .assist__status, .assist__chips, .assist__voice { flex: none; }
+  .assist__type { flex: none; margin-top: 0; padding: 6px; border-radius: 16px; background: rgba(255,255,255,0.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); }
+  .assist__type input { min-height: 40px; border: 0; background: none; font-size: 16px; /* (16px: iOS doesn't zoom in on it) */ }
+  .assist__type input:focus { outline: none; }
+
+  /* the page makes room for the bar: nothing it needs stays under it */
+  body { padding-bottom: var(--abar); }
+  :root:root.has-abar .hero.has-dots .hero__heading { bottom: calc(22px + var(--abar)); }
+  :root:root.has-abar .hero__dock { bottom: calc(90px + var(--abar)); }
+  :root.has-abar .qv { bottom: var(--abar); }
+  :root.has-abar .tray { bottom: calc(14px + var(--abar)); }
+  :root.has-abar .desk__nav { bottom: var(--abar); }
+  /* (her note over the page keeps clear of it) */
+  .assist-cap { max-width: calc(100vw - 24px); }
+}
+@media (max-width: 720px) and (prefers-reduced-motion: reduce) {
+  .assist, .assist-bar { transition: none !important; }
+  .assist-bar .assist-orb { animation: none !important; }
+}

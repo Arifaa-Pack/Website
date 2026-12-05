@@ -232,5 +232,12 @@
 }
 
 .btn--ink[aria-pressed="true"]:before {
-  background: var(--paper);
+  background: var(--ink);
+}
+
+/* added to the list: hovering shows what a click does now (remove), so the green gives way to the
+   dark ink fill with light words, never a plain white button */
+.btn--ink[aria-pressed="true"]:hover,
+.btn--ink[aria-pressed="true"]:focus-visible {
+  color: var(--paper);
 }

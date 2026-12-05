@@ -1,6 +1,6 @@
 /*
-  The Arifa assistant: the conversation card, the leaf it docks to (bottom right), and its own
-  pointer. Everything it does is in src/assistant/assistant.ts; every answer comes from the Arifa
+  The Arifa assistant: the conversation card, the leaf it docks to (bottom right), the bar it docks to
+  on a phone (the foot of the screen, the chat sliding up from it), and its own pointer. Everything it does is in src/assistant/assistant.ts; every answer comes from the Arifa
   backend (src/lib/arifaApi.ts, WEBSITE_API.md). There is no built-in assistant.
 */
 import { t } from '@/i18n';
@@ -10,7 +10,7 @@ export function AssistantPanel() {
   const texts = (cmsSite()?.assistant || {}) as { greeting?: string | null };
   return (
     <>
-      <section className="assist" data-assist="" aria-label={t("Arifa assistant")} hidden {...(texts.greeting?.trim() ? { 'data-greeting': texts.greeting.trim() } : {})}>
+      <section className="assist" data-assist="" data-lenis-prevent="" aria-label={t("Arifa assistant")} hidden {...(texts.greeting?.trim() ? { 'data-greeting': texts.greeting.trim() } : {})}>
         {/* (the halo round the panel, and the panel itself: drawn under its content) */}
         <span className="assist__glow" aria-hidden="true"></span>
         <span className="assist__bg" aria-hidden="true"></span>
@@ -38,6 +38,12 @@ export function AssistantPanel() {
               <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
             </svg>
           </button>
+          {/* phone only: fold the half-screen chat back into the bar at the foot of the screen */}
+          <button className="assist__min" type="button" data-assist-min="" aria-label={t("Minimise the chat")}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
           <button className="assist__close" type="button" data-assist-close="" aria-label={t("Close the assistant")}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6 6l12 12M18 6 6 18" />
@@ -59,8 +65,8 @@ export function AssistantPanel() {
         </form>
         <p className="assist__voice mono" data-assist-voice="" aria-live="polite"></p>
       </section>
-      {/* the leaf: drag it anywhere, tap it to talk (the orb listens), double-tap it to type (src/assistant/dock.ts) */}
-      <button className="assist-dock" type="button" data-assist-dock="" aria-label={t("Arifa assistant: tap to talk, double-tap to type, drag to move")} title={t("Tap to talk · double-tap to type · drag to move")} hidden>
+      {/* the leaf: drag it anywhere, tap it to open the chat; the chat's mic starts the voice orb (src/assistant/dock.ts) */}
+      <button className="assist-dock" type="button" data-assist-dock="" aria-label={t("Arifa assistant: tap to chat, drag to move")} title={t("Tap to chat · drag to move")} hidden>
         {/* the voice orb: our greens swirling behind the leaf while she listens and speaks */}
         <span className="assist-orb" aria-hidden="true">
           <i></i>
@@ -72,9 +78,49 @@ export function AssistantPanel() {
           <span className="assist-dock__leaf" data-assist-leaf=""></span>
         </span>
       </button>
+      {/* phone: the closed dock, a bar at the foot of the screen: type in it (only the keyboard opens), talk
+          with its mic, or open the chat with its arrow (it slides up to half the screen, the page stays live
+          above it). When she has done something on the page, the bar says what she did, in one line */}
+      <div className="assist-bar" data-assist-bar="" data-lenis-prevent="" hidden>
+        {/* the bar is the text box: tap it and only the keyboard opens (the chat stays closed). Her answer
+            shows over the page, above the bar; the arrow opens the whole conversation */}
+        <form className="assist-bar__form" data-assist-bar-form="" autoComplete="off">
+          <span className="assist-bar__leaf" aria-hidden="true">
+            <span className="assist-orb">
+              <i></i>
+              <i></i>
+              <i></i>
+              <i></i>
+            </span>
+            <span className="assist-bar__svg" data-assist-bar-leaf=""></span>
+          </span>
+          <span className="assist-bar__field">
+            <label className="sr-only" htmlFor="assist-bar-text">{t("Message Arifa")}</label>
+            <input id="assist-bar-text" className="assist-bar__input" name="text" type="text" maxLength={2000} placeholder={t("Ask Arifa about any product…")} enterKeyHint="send" />
+            <span className="assist-bar__done" data-assist-bar-done="" aria-hidden="true"></span>
+            <span className="assist-bar__live" data-assist-bar-live=""></span>
+          </span>
+          <button className="assist-bar__btn assist-bar__send" type="submit" aria-label={t("Send")}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h13M13 6l6 6-6 6" />
+            </svg>
+          </button>
+        </form>
+        <button className="assist-bar__btn assist-bar__mic" type="button" data-assist-bar-mic="" aria-label={t("Talk to Arifa")}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="9" y="3" width={6} height={11} rx="3" />
+            <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+          </svg>
+        </button>
+        <button className="assist-bar__btn" type="button" data-assist-bar-up="" aria-label={t("Open the chat")}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 15l6-6 6 6" />
+          </svg>
+        </button>
+      </div>
       {/* what she hears and says while the orb is on, beside the leaf */}
       {/* her words, over the page: beside what she is showing (a product, a section), else beside the leaf.
-          The whole conversation is in the text box: "Open the chat" (or double-tap the leaf) */}
+          The whole conversation is in the text box: "Open the chat" (or tap the leaf) */}
       <div className="assist-cap" data-assist-cap="" aria-live="polite" hidden>
         <p className="assist-cap__state mono" data-assist-cap-state=""></p>
         <p className="assist-cap__line" data-assist-cap-line=""></p>

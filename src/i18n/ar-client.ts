@@ -201,5 +201,7 @@ export const arClient: Dict = {
   "Connecting…": "جارٍ الاتصال…",
   "Speaking…": "تتحدث…",
   "Voice isn’t available right now. You can type instead.": "الصوت غير متاح الآن. يمكنك الكتابة بدلاً من ذلك.",
-  "End the voice call": "إنهاء المكالمة الصوتية"
+  "End the voice call": "إنهاء المكالمة الصوتية",
+  "Tap to chat · use the mic to talk": "انقر للمحادثة · استخدم الميكروفون للتحدث",
+  "Drag the leaf anywhere you like.": "اسحب الورقة إلى أي مكان تريده."
 };
