@@ -18,8 +18,10 @@
   The browser calls the API directly (not through our server), so the backend's per-visitor
   limits see each visitor's own address. The backend must allow this site's origin (CORS).
 
-  The session token lives in sessionStorage for this tab only (2 hours). A visitor is never
-  recognised silently: identify() is only called with details they typed themselves.
+  The session lives in localStorage (4 Dec, backend Bug_Fix_1): every tab of the visit shares it, and an
+  expired token (up to 24 h) or turning voice on RENEWS the same session (POST /sessions/{id}/renew), because a
+  new session is a new visitor for the backend: new contact, new deals, an empty conversation. A visitor is
+  never recognised silently: identify() is only called with details they typed themselves.
 */
 
 const BASE = (process.env.NEXT_PUBLIC_ARIFA_API_URL || '').replace(/\/+$/, '');
@@ -111,16 +113,31 @@ async function turnstileToken(): Promise<string> {
   });
 }
 
-// ── the session, kept for this tab ──
-const load = (): Session | null => {
+// ── the session, kept for the visit (every tab) ──
+const RENEW_GRACE_MS = 24 * 3600_000; // the backend renews a token up to 24 h past its expiry
+const loadAny = (): Session | null => {
   try {
-    const s = JSON.parse(sessionStorage.getItem(KEY) || 'null');
-    return s && new Date(s.expires_at).getTime() - Date.now() > 60_000 ? s : null; // (a minute's margin)
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    return s && new Date(s.expires_at).getTime() + RENEW_GRACE_MS > Date.now() ? s : null;
   } catch { return null; }
 };
+const fresh = (s: Session | null) => !!s && new Date(s.expires_at).getTime() - Date.now() > 60_000; // (a minute's margin)
+const load = (): Session | null => { const s = loadAny(); return fresh(s) ? s : null; };
 const store = (s: Session | null) => {
-  try { s ? sessionStorage.setItem(KEY, JSON.stringify(s)) : sessionStorage.removeItem(KEY); } catch { /* private mode */ }
+  try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : localStorage.removeItem(KEY); } catch { /* private mode */ }
 };
+
+/** the SAME session with a new token (voice turned on, or the token expired): the visit keeps its deals */
+async function renewSession(old: Session, voiceConsent: boolean): Promise<Session | null> {
+  try {
+    const out = await call<Omit<Session, 'voice_consent'>>(`/v1/public/sessions/${old.session_id}/renew`, { voice_consent: voiceConsent }, old.session_token);
+    const s = { ...out, voice_consent: voiceConsent || old.voice_consent };
+    store(s);
+    return s;
+  } catch {
+    return null; // (too old or not ours: a new session follows)
+  }
+}
 export const currentSession = () => load();
 
 async function call<T>(path: string, body: unknown, token?: string): Promise<T> {
@@ -157,8 +174,12 @@ export async function startSession({ voiceConsent = false, language }: { voiceCo
 
 /** the tab's conversation, started if there isn't one (or it has expired) */
 export async function ensureSession(opts: { voiceConsent?: boolean; language?: string } = {}) {
-  const s = load();
-  if (s && (!opts.voiceConsent || s.voice_consent)) return s;
+  const s = loadAny();
+  if (s && fresh(s) && (!opts.voiceConsent || s.voice_consent)) return s;
+  if (s) {
+    const renewed = await renewSession(s, !!opts.voiceConsent);
+    if (renewed) return renewed;
+  }
   return startSession(opts);
 }
 
@@ -170,6 +191,8 @@ async function withSession<T>(fn: (s: Session) => Promise<T>, opts: { voiceConse
     return await fn(s);
   } catch (e) {
     if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
+      const renewed = await renewSession(s, !!opts.voiceConsent);
+      if (renewed) return fn(renewed);
       store(null);
       return fn(await startSession(opts));
     }
@@ -257,10 +280,11 @@ export async function voiceRoom({ language }: { language?: string } = {}) {
   try {
     return await withSession((s) => call<VoiceOut>(`/v1/public/sessions/${s.session_id}/voice`, {}, s.session_token), { voiceConsent: true, language });
   } catch (e) {
-    // the session began without voice consent: the mic tap is that consent, so start one with it
+    // the session began without voice consent: the mic tap is that consent. Renew the SAME session with it
+    // (the conversation and its deals go on); only when that fails start a new one
     if (e instanceof ApiError && e.status === 422 && e.reason === 'no_voice_consent') {
-      store(null);
-      const s = await startSession({ voiceConsent: true, language });
+      const old = loadAny();
+      const s = (old && (await renewSession(old, true))) || (store(null), await startSession({ voiceConsent: true, language }));
       return call<VoiceOut>(`/v1/public/sessions/${s.session_id}/voice`, {}, s.session_token);
     }
     throw e;
