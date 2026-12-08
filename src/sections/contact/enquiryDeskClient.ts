@@ -355,13 +355,20 @@ export function initDesk({ lenis }: { lenis?: Lenis } = {}) {
     ].filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n');
   }
   let lastText = '';
+  // FE-02: one enquiry per Send. A second click or tap (or Enter) while it is being sent is ignored,
+  // so the CRM never gets the same enquiry twice
+  let sending = false;
   form.addEventListener('submit', (e) => {
     e.preventDefault();
+    if (sending) return;
     for (let i = 0; i < steps.length; i++) {
       const err = check(i);
       if (err) { show(i); nudge(err); return; }
     }
     const s = snap();
+    sending = true;
+    send.setAttribute('disabled', '');
+    send.setAttribute('aria-busy', 'true');
     lastText = compose(s);
     // they've told us who they are: if they've been talking to the assistant, the Arifa backend
     // links that conversation to them now (never before: no silent recognition)
@@ -386,6 +393,9 @@ export function initDesk({ lenis }: { lenis?: Lenis } = {}) {
       done.hidden = false;
       desk?.classList.add('is-review');
       done.querySelector<HTMLElement>('[data-done-ref]').textContent = reference || ref;
+      // FE-03: sent, so the enquiry list (tray, menu count, this desk) starts empty for the next enquiry.
+      // (If it went through the email app instead, the list stays, in case the email was never sent.)
+      if (reference) enquiry.clear();
       if (!env.reduced) gsap.from(done.children, { y: 20, opacity: 0, duration: 0.8, ease: 'expo.out', stagger: 0.06 });
       done.querySelector<HTMLElement>('.desk__done-title')?.setAttribute('tabindex', '-1');
       done.querySelector<HTMLElement>('.desk__done-title')?.focus({ preventScroll: true });
@@ -448,6 +458,9 @@ export function initDesk({ lenis }: { lenis?: Lenis } = {}) {
     setRef();
     Object.keys(last).forEach((k) => delete last[k]);
     label.classList.remove('is-sealed');
+    sending = false;
+    send.removeAttribute('disabled');
+    send.removeAttribute('aria-busy');
     done.hidden = true;
     form.hidden = false;
     update(false);
