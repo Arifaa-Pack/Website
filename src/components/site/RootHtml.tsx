@@ -6,6 +6,8 @@
 import type { ReactNode } from 'react';
 import type { Locale } from '@/i18n/locale';
 import '@/styles/fonts.css';
+// Tailwind CSS (src/styles/tailwind.css): utility classes for new parts, alongside the site's own CSS below
+import '@/styles/tailwind.css';
 // the site-wide styles, in this order (src/styles/site/)
 import '@/styles/site/base.css';
 import '@/styles/site/chrome.css';

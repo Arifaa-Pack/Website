@@ -1,7 +1,7 @@
 # Arifa Pack website
 
 The Arifa Pack site, rebuilt on the agreed stack:
-**Next.js + React + TypeScript**, with **Three.js (React Three Fiber), GSAP and Lenis** for 3D and motion, hosted on **Vercel**.
+**Next.js + React + TypeScript + Tailwind CSS**, with **Three.js (React Three Fiber), GSAP and Lenis** for 3D and motion, hosted on **Vercel**.
 
 It looks and moves exactly like the approved prototype — the same pages, sections, 3D scenes, animations, assistant and styles — but the code is now organised the way a Next.js project is expected to be.
 
@@ -100,7 +100,7 @@ arifa-pack-website/
 │   ├── assistant/           THE VOICE ASSISTANT — what it says, hears and does
 │   ├── data/                CONTENT — catalogue.json, clients.json, company details
 │   ├── lib/                 Small helpers (browser checks, enquiry list, Ajman clock)
-│   └── styles/              The stylesheets (plain CSS, one file per page — see "Why plain CSS");
+│   └── styles/              The stylesheets (tailwind.css + plain CSS, one file per page — plus Tailwind: see "Styling");
 │                            site/ = on every page, catalogue/ = Products and product pages, each split by part
 └── README.md                you are here
 ```
@@ -133,7 +133,7 @@ React builds every page **on the server**, so pages open fast and Google can rea
 | Any Arabic wording | `src/i18n/ar.ts` (pages) or `src/i18n/ar-client.ts` (counters, buttons, the assistant) |
 | The words in a section | `src/sections/<page>/<Section>.tsx` |
 | How a section animates | `src/sections/<page>/<section>.ts` (lower-case file next to it) |
-| Colours, spacing, fonts | `src/styles/site/base.css` (the `:root` variables at the top); fonts in `src/styles/fonts.css` |
+| Colours, spacing, fonts | `src/styles/site/base.css` (the `:root` variables at the top); fonts in `src/styles/fonts.css`; Tailwind names for them in `src/styles/tailwind.css` |
 | 3D quality on weak phones | `src/three/quality.ts` |
 | The assistant's connection to the backend | `src/lib/arifaApi.ts` (the 7 website endpoints), settings in `.env.example` |
 | The site's connection to the CMS | `src/lib/arifaContent.ts` (the 9 reading endpoints) and `src/lib/content.ts` (what each page takes from them) |
@@ -217,9 +217,14 @@ Links between pages are ordinary links (a full page load), on purpose: the loade
 * Second clean-up pass: 15 unused functions and constants, about 50 lines of CSS for an old hero and quote form that no page shows, and 21 media files no page loads (17.6 MB — moved to `_unused-assets/`, which is not served or committed; delete it once you're happy).
 * Company details and navigation links are now in one file (`src/data/site.ts`) instead of repeated in each page.
 
-## Why plain CSS (and not Tailwind)
+## Styling: Tailwind CSS + the prototype's CSS
 
-The styles are the approved prototype's own hand-tuned CSS (about 3,700 lines, one file per page). The page scripts find elements by these class names and switch states on them (`is-active`, `is-open`…) in over 200 places, and many effects are driven from JavaScript through CSS variables (`--lvl`, `--p`, `--mx`). Rewriting it all as Tailwind utilities would not change how the site looks, but every page would need re-checking. Tailwind works fine with Next.js, so it can be added later for **new** pages and components, side by side with this CSS.
+The site uses **Tailwind CSS v4** (`src/styles/tailwind.css`, set up through `postcss.config.mjs`) side by side with the approved prototype's own CSS (`src/styles/…`, one file per page).
+
+* **New parts and pages: use Tailwind classes.** The brand is built in: `bg-navy`, `text-leaf`, `bg-ink`, `text-paper`, `font-sans` (Archivo), `font-mono` (IBM Plex Mono), `font-ar` (IBM Plex Sans Arabic), `max-w-site` (1720 px), and the site's screen sizes `max-phone:` (up to 720 px), `max-tablet:` (up to 1100 px), `phone:` and `tablet:` (from 721 / 1101 px). Arabic: `rtl:` and `ltr:`, or logical classes such as `ps-4` / `me-2`.
+* **Existing sections keep their CSS.** The page scripts find them by class name and switch states on them in about 170 places, and many effects run through CSS variables (`--lvl`, `--p`, `--mx`). A section can move to Tailwind when it is next reworked, checked in English and Arabic.
+* **No Tailwind reset.** Tailwind's "preflight" is left out, because `src/styles/site/base.css` already sets the base styles; the approved look did not change.
+* **The site's own CSS wins.** Tailwind sits in CSS layers, so where both style the same element the plain CSS applies. Put Tailwind classes on new markup, not on top of a prototype class.
 
 ## Before launch
 
