@@ -9,6 +9,13 @@ import type { Product } from '@/data/types';
 import { isAr, lh, t } from '@/i18n';
 import { Picture } from '@/components/site/Picture';
 
+/** "1000", "1,000" or "20 units" -> "1,000" / "20"; null when the text is more than a number */
+function count(v: string | null | undefined): string | null {
+  const m = /^\s*(\d[\d,\s]*)\s*(units?|pcs|pieces)?\s*$/i.exec(v || '');
+  const n = m ? Number(m[1].replace(/[,\s]/g, '')) : NaN;
+  return Number.isFinite(n) && n > 0 ? n.toLocaleString('en-US') : null;
+}
+
 export function ProductDetail({ p }: { p: Product }) {
   const title = `${p.ref} ${p.name}`;
   const { prev, next } = neighbours(p);
@@ -25,9 +32,18 @@ export function ProductDetail({ p }: { p: Product }) {
   const d = p.details || {};
   const SPEC: [keyof NonNullable<typeof d.specs>, string][] = [
     ['material', 'Material'], ['capacity', 'Capacity'], ['dimensions', 'Dimensions'], ['thickness', 'Thickness'],
-    ['colours', 'Colours'], ['lid_options', 'Lid options'], ['pieces_per_carton', 'Pieces per carton'],
+    ['colours', 'Colours'], ['lid_options', 'Lid options'],
   ];
   SPEC.forEach(([k, label]) => { const v = d.specs?.[k]; if (v && String(v).trim()) rows.push([t(label), String(v).trim()]); });
+  // #282 / #284: a unit is the ERP pack ("1 unit = 1,000 pcs"); a carton is only the shipping carton ("20 units
+  // per shipping carton"). The CMS keeps the pieces in one unit as pieces_per_carton; a value that is not a plain
+  // number is shown as the editor wrote it.
+  const pieces = count(d.specs?.pieces_per_carton);
+  if (pieces) rows.push([t('One unit'), t('1 unit = {n} pcs', { n: pieces })]);
+  else if (d.specs?.pieces_per_carton?.trim()) rows.push([t('One unit'), d.specs.pieces_per_carton.trim()]);
+  const units = count(d.specs?.units_per_carton);
+  if (units) rows.push([t('Shipping carton'), t('{n} units per shipping carton', { n: units })]);
+  else if (d.specs?.units_per_carton?.trim()) rows.push([t('Shipping carton'), d.specs.units_per_carton.trim()]);
   const suits = (['oven', 'microwave', 'freezer'] as const).filter((k) => d.suitability?.[k]).map((k) => t(k[0].toUpperCase() + k.slice(1)));
   if (suits.length) rows.push([t('Suitable for'), suits.join(' · ')]);
   if (d.applications?.length) rows.push([t('Used for'), d.applications.join(', ')]);

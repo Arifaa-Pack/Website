@@ -5,6 +5,7 @@
 */
 import type { ReactNode } from 'react';
 import type { Locale } from '@/i18n/locale';
+import { CmsWarning } from './CmsWarning';
 import '@/styles/fonts.css';
 // Tailwind CSS (src/styles/tailwind.css): utility classes for new parts, alongside the site's own CSS below
 import '@/styles/tailwind.css';
@@ -42,6 +43,8 @@ export function RootHtml({ locale, children }: { locale: Locale; children: React
       </head>
       <body className="is-loading" suppressHydrationWarning>
         {children}
+        {/* #254: no CMS address: logged once, and a strip in development (never silent built-in text) */}
+        <CmsWarning />
       </body>
     </html>
   );

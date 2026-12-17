@@ -154,6 +154,7 @@ export const arClient: Dict = {
   "Email": "البريد الإلكتروني",
   "Phone call": "مكالمة هاتفية",
   "WhatsApp": "واتساب",
+  "Telegram": "تيليجرام",
   "Custom printing or branding": "طباعة مخصّصة أو علامة تجارية",
   "Samples first": "عيّنات أولاً",
   "Urgent timeline": "جدول زمني عاجل",

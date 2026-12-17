@@ -10,6 +10,9 @@ import type { QuoteFill } from '@/assistant/types';
 import { clipFor } from '@/lib/clips';
 import { company } from '@/data/site';
 
+/** what the backend gave back for a sent enquiry: its reference, the chat's follow-up, the Telegram link (#226) */
+type Sent = { reference: string | null; reply: string | null; telegram: string | null };
+
 /*
   The enquiry desk (contact page). Six quick questions, one at a time, and beside them a carton
   label that prints each answer as it's given: contents, quantity, delivery, who it's from, how to
@@ -377,13 +380,19 @@ export function initDesk({ lenis }: { lenis?: Lenis } = {}) {
     }
     // with the Arifa backend on, the enquiry goes straight to the CRM (POST /v1/public/enquiries);
     // if that fails, the email app takes it as before
-    const sent: Promise<{ reference: string | null; reply: string | null } | null> = apiEnabled() ? toBackend(s) : Promise.resolve(null);
+    const sent: Promise<Sent | null> = apiEnabled() ? toBackend(s) : Promise.resolve(null);
     const subject = `Enquiry ${ref} — ${s.families[0] || s.items[0]?.familyName || 'Arifa Pack products'}${s.company ? ` — ${s.company}` : ''}`;
     const mail = `mailto:${company.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lastText)}`;
     label.classList.add('is-sealed');
     const finish = async () => {
-      const { reference, reply } = (await sent) || { reference: null, reply: null };
+      const { reference, reply, telegram } = (await sent) || { reference: null, reply: null, telegram: null };
       if (!reference) window.location.href = mail;
+      // #226: Telegram chosen: the button opens the bot on this enquiry; no bot set up: phone or email instead
+      const viaTelegram = !!reference && s.channel === 'Telegram';
+      const link = done.querySelector<HTMLAnchorElement>('[data-telegram-link]');
+      if (link && telegram) link.href = telegram;
+      done.querySelector<HTMLElement>('[data-done-telegram]').hidden = !(viaTelegram && telegram);
+      done.querySelector<HTMLElement>('[data-done-no-telegram]').hidden = !(viaTelegram && !telegram);
       // with a chat open the assistant asks for what is still missing: shown in the chat (#85)
       if (reply) document.dispatchEvent(new CustomEvent('arifa:assistant-reply', { detail: { reply } }));
       done.querySelector<HTMLElement>('[data-done-sent]').hidden = !reference;
@@ -405,9 +414,9 @@ export function initDesk({ lenis }: { lenis?: Lenis } = {}) {
   });
 
   // the desk's answers, under the backend's own field names (WEBSITE_API.md §3.7)
-  async function toBackend(s): Promise<{ reference: string | null; reply: string | null } | null> {
+  async function toBackend(s): Promise<Sent | null> {
     const ids = [...form.querySelectorAll<HTMLInputElement>('input[name="family"]:checked')].map((i) => i.dataset.id || i.value);
-    const channel = s.channel === 'Email' ? 'email' : s.channel === 'WhatsApp' ? 'whatsapp' : 'call';
+    const channel = ({ Email: 'email', WhatsApp: 'whatsapp', Telegram: 'telegram' } as Record<string, string>)[s.channel] || 'call';
     const opt = (n) => !!form.querySelector<HTMLInputElement>(`input[name="${n}"]`)?.checked;
     const consent = [...form.querySelectorAll<HTMLInputElement>('input[name$="_opt_in"]:checked')]
       .map((i) => i.closest('label')?.querySelector('[data-consent]')?.textContent?.trim()).filter(Boolean).join(' / ');
@@ -425,7 +434,7 @@ export function initDesk({ lenis }: { lenis?: Lenis } = {}) {
         whatsapp_opt_in: opt('whatsapp_opt_in'), email_opt_in: opt('email_opt_in'),
         consent_wording: consent || null,
       });
-      return r?.reference ? { reference: r.reference, reply: r.reply || null } : null;
+      return r?.reference ? { reference: r.reference, reply: r.reply || null, telegram: r.telegram_url || null } : null;
     } catch (e) {
       console.warn('Enquiry not sent to the Arifa API; using the email app.', e instanceof ApiError ? `${e.status} ${e.reason || ''}` : e);
       return null;
