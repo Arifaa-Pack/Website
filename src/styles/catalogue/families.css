@@ -182,7 +182,7 @@
 
 .fam__name {
   letter-spacing: -.015em;
-  font-size: clamp(1rem, 1.25vw, 1.35rem);
+  font-size: clamp(1rem, calc(1.25 * var(--vw)), 1.35rem);
   font-weight: 450;
   line-height: 1.1;
 }

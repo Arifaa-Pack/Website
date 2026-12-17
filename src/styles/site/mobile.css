@@ -104,7 +104,7 @@
     top: calc(var(--nav-h) + 18px); bottom: 22px; left: var(--gutter); right: var(--gutter);
     max-width: none; transform: none; display: flex; flex-direction: column; align-items: flex-start;
   }
-  :root:root .hero.has-dots .hero__title { margin-top: 14px; font-size: clamp(2.05rem, 9.4vw, 2.8rem); line-height: 1.04; }
+  :root:root .hero.has-dots .hero__title { margin-top: 14px; font-size: clamp(2.05rem, calc(9.4 * var(--vw)), 2.8rem); line-height: 1.04; }
   :root:root .hero.has-dots .hero__sub { margin-top: 12px; max-width: 32ch; font-size: 0.9rem; line-height: 1.5; color: #9d978e; }
   :root:root .hero.has-dots .hero__cta { margin-top: auto; height: 50px; padding: 0 20px 0 24px; font-size: 0.95rem; }
   html[dir='rtl'] .hero.has-dots .hero__cta { align-self: flex-end; } /* (left in Arabic: the leaf is on the right) */

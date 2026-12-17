@@ -42,7 +42,8 @@ export type ProductEntry = {
 /** a product's details from the CMS: each shown on its page only when filled in */
 export type ProductDetails = {
   description?: string;
-  specs?: Partial<Record<'material' | 'capacity' | 'dimensions' | 'thickness' | 'colours' | 'lid_options' | 'pieces_per_carton', string | null>>;
+  /** pieces_per_carton: the pieces in one unit (#282); units_per_carton: units in one shipping carton (#284) */
+  specs?: Partial<Record<'material' | 'capacity' | 'dimensions' | 'thickness' | 'colours' | 'lid_options' | 'pieces_per_carton' | 'units_per_carton', string | null>>;
   suitability?: Partial<Record<'oven' | 'microwave' | 'freezer', boolean | null>>;
   applications?: string[];
   moq?: string;

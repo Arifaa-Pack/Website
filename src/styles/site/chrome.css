@@ -11,7 +11,7 @@
   position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%);
   display: grid; justify-items: center; gap: clamp(26px, 4vh, 44px);
 }
-.loader__brand { width: clamp(200px, 22vw, 340px); }
+.loader__brand { width: clamp(200px, calc(22 * var(--vw)), 340px); }
 .loader__brand svg { display: block; width: 100%; height: auto; overflow: visible; }
 .loader__brand .logo-word { fill: var(--navy); }
 .loader__brand .leaf { stroke: #3f9b3d; stroke-width: 2.4; stroke-linejoin: round; fill-opacity: 0; }

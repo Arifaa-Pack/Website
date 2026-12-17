@@ -154,6 +154,7 @@ export const arClient: Dict = {
   "Email": "البريد الإلكتروني",
   "Phone call": "مكالمة هاتفية",
   "WhatsApp": "واتساب",
+  "Telegram": "تيليجرام",
   "Custom printing or branding": "طباعة مخصّصة أو علامة تجارية",
   "Samples first": "عيّنات أولاً",
   "Urgent timeline": "جدول زمني عاجل",
@@ -177,6 +178,10 @@ export const arClient: Dict = {
   "A member of our sales team will continue with you shortly.": "سيتابع معك أحد أعضاء فريق المبيعات قريباً.",
   "One moment, a member of our team is with you.": "لحظة من فضلك، أحد أعضاء فريقنا معك الآن.",
   "Please slow down a moment, then try again.": "تمهّل قليلاً من فضلك، ثم حاول مرة أخرى.",
+  "Welcome back! How can I help you today?": "أهلاً بعودتك! كيف يمكنني مساعدتك اليوم؟",
+  "Continue on Telegram": "تابعوا على تيليجرام",
+  "Continue on WhatsApp": "تابعوا على واتساب",
+  "That does not look right. Please check it.": "يبدو أن هذا غير صحيح. يرجى التحقق منه.",
   "Sorry, I couldn’t take that message. Could you say it another way?": "عذراً، لم أتمكن من استلام هذه الرسالة. هل يمكنك قولها بطريقة أخرى؟",
   "I’m not available right now. Please message our team on WhatsApp and they’ll help you straight away.": "لست متاحة الآن. يُرجى مراسلة فريقنا على واتساب وسيساعدونك فوراً.",
   "Chat on WhatsApp": "تحدّث معنا على واتساب",
@@ -204,5 +209,9 @@ export const arClient: Dict = {
   "Voice isn’t available right now. You can type instead.": "الصوت غير متاح الآن. يمكنك الكتابة بدلاً من ذلك.",
   "End the voice call": "إنهاء المكالمة الصوتية",
   "Tap to chat · use the mic to talk": "انقر للمحادثة · استخدم الميكروفون للتحدث",
+  "Expand the chat": "تكبير المحادثة",
+  "Make the chat smaller": "تصغير المحادثة",
+  "Open the chat as a side panel": "فتح المحادثة كلوحة جانبية",
+  "Close the side panel": "إغلاق اللوحة الجانبية",
   "Drag the leaf anywhere you like.": "اسحب الورقة إلى أي مكان تريده."
 };

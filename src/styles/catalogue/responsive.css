@@ -193,7 +193,7 @@
   .qv__panel {
     clip-path: inset(100% 0 0);
     border-radius: 0;
-    width: 100vw;
+    width: calc(100 * var(--vw));
     inset: 0;
   }
 

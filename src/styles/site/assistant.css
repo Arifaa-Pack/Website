@@ -28,9 +28,9 @@
 /* smoked glass: the page reads through it */
 .assist__bg {
   position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(180deg, rgba(14,16,14,0.48), rgba(8,9,8,0.62));
-  -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08), 0 18px 40px -24px rgba(0,0,0,0.75);
+  /* 17 Dec: the site's own ink (base.css --ink-3 / --ink-2), solid, so it reads the same on white and dark pages */
+  background: linear-gradient(180deg, var(--ink-3, #16191d), var(--ink-2, #0d0f12));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), 0 24px 60px -22px rgba(8,9,11,0.55), 0 2px 8px -2px rgba(8,9,11,0.25);
 }
 /* the vein: her voice as a line of light down the left edge */
 .assist__bg::before {
@@ -64,6 +64,10 @@
 .assist__eq i:nth-child(4) { animation-delay: 0.09s; }
 @keyframes assist-eq { 0%, 100% { height: 3px; } 50% { height: 9px; } }
 .assist__state::after { content: "Online"; }
+.assist[data-conn="offline"] .assist__state::after { content: "Offline"; }
+html[lang='ar'] .assist[data-conn="offline"] .assist__state::after { content: "غير متصلة"; }
+.assist[data-conn="offline"] .assist__eq i { background: var(--a-mute); }
+.assist__name .mono { display: none; } /* (it said "Offline" beside "Online": the line after the name says it once) */
 .assist[data-voice="speaking"] .assist__state::after { content: "Speaking"; }
 .assist[data-voice="listening"] .assist__state::after { content: "Listening"; }
 .assist[data-voice="thinking"] .assist__state::after { content: "Thinking"; }
@@ -71,6 +75,12 @@
 .assist__close { width: 22px; height: 22px; flex: none; margin-right: -4px; border-radius: 50%; display: grid; place-items: center; color: var(--a-mute); background: none; border: 0; transition: background-color 0.3s, color 0.3s; }
 .assist__close:hover { background: rgba(255,255,255,0.1); color: var(--leaf-hi); }
 .assist__close svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.assist__expand { width: 22px; height: 22px; flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--a-mute); background: none; border: 0; transition: background-color 0.3s, color 0.3s; }
+.assist__expand:hover, .assist__expand[aria-pressed="true"] { background: rgba(255,255,255,0.1); color: var(--leaf-hi); }
+.assist__expand:focus-visible { outline: 2px solid var(--leaf-hi); outline-offset: 2px; }
+.assist__expand svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.assist__expand-shut, .assist.is-expanded .assist__expand-open { display: none; }
+.assist.is-expanded .assist__expand-shut { display: inline; }
 
 /* the words: only what's being said now, and the line before it, faint, on one line */
 .assist__log { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
@@ -83,6 +93,8 @@
 .assist__msg:not(:nth-last-child(-n+2)) { display: none; }
 .assist__msg:nth-last-child(2) { opacity: 0.5; font-size: 0.74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .assist__msg--you { color: rgba(236,232,225,0.88); font-style: italic; }
+/* #179 (16 Dec): the contact check and links come on their own lines; the line before stays on one line */
+.assist__msg--bot { white-space: pre-line; }
 .assist__msg--you::before {
   content: "You \00B7  "; font-family: var(--f-mono); font-size: 0.5rem; font-style: normal; font-weight: 500;
   letter-spacing: 0.18em; text-transform: uppercase; color: rgba(236,232,225,0.55);
@@ -236,15 +248,13 @@
 .assist__type svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 html[lang='ar'] .assist__type svg { transform: scaleX(-1); }
 
-/* ─── the leaf you can move, tap and double-tap (src/assistant/dock.ts) ─────────────────────────────
-   Drag it anywhere; tap it and the orb wakes behind it: our greens (lime, leaf, forest) swirling in a
+/* ─── the leaf: fixed in the corner, tap and double-tap (src/assistant/dock.ts) ─────────────────────
+   Tap it and the orb wakes behind it: our greens (lime, leaf, forest) swirling in a
    disc of smoked glass the size of the leaf, swelling with the voice (--lvl). What is heard and said shows beside it in a
    strip of the same smoked glass as her card. Double-tap: the text box. */
-.assist-dock { touch-action: none; cursor: grab; -webkit-tap-highlight-color: transparent; }
+/* 17 Dec: the leaf no longer moves; it stays fixed in the bottom-right corner (right / bottom above) */
+.assist-dock { touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .assist-dock:focus-visible { outline: 2px solid var(--leaf-hi); outline-offset: 8px; border-radius: 50%; }
-.assist-dock.is-dragging { cursor: grabbing; }
-.assist-dock.is-dragging .assist-dock__float { animation-play-state: paused; transform: scale(1.1) rotate(-6deg); transition: transform 0.25s var(--ease); }
-.assist-dock.is-dragging::after { opacity: 0.35; }
 .assist-dock__float { position: relative; z-index: 1; }
 
 /* the orb: the same size as the leaf (a circle as tall as the leaf's box, 73 px; 59 px on a phone) */
@@ -478,4 +488,281 @@ html[lang='ar'] .assist__type svg { transform: scaleX(-1); }
 @media (max-width: 720px) and (prefers-reduced-motion: reduce) {
   .assist, .assist-bar { transition: none !important; }
   .assist-bar .assist-orb { animation: none !important; }
+}
+
+/* ─── expanded: the card opens into its own chat window (assistant.ts setExpanded) ────────────────────
+   Fixed above the leaf in the bottom-right corner, never dragged. The whole conversation scrolls in it
+   (the small card shows only the last two lines); the visitor's words sit on the right in green bubbles. */
+@media (min-width: 721px) {
+  .assist.is-expanded, .assist.is-expanded.is-docked, .assist.is-expanded.is-free, .assist.is-expanded.is-invite {
+    left: auto !important; top: auto !important; right: 22px !important; bottom: 112px !important;
+    width: min(420px, calc(100vw - 44px)); height: min(620px, calc(100dvh - 210px));
+    display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 14px 20px;
+    opacity: 1; pointer-events: auto;
+  }
+  .assist.is-expanded .assist__bg::before { display: none; } /* (the voice line down the edge: for the small card) */
+  .assist.is-expanded .assist__head { flex: none; padding-bottom: 11px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .assist.is-expanded .assist__log {
+    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.18) transparent;
+    display: flex; flex-direction: column; gap: 12px; padding: 4px 4px 4px 0;
+  }
+  .assist.is-expanded .assist__log:empty { display: flex; }
+  .assist.is-expanded .assist__msg,
+  .assist.is-expanded .assist__msg:not(:nth-last-child(-n+2)),
+  .assist.is-expanded .assist__msg:nth-last-child(2) {
+    display: block; opacity: 1; font-size: 0.92rem; white-space: normal; overflow: visible; text-overflow: clip; text-shadow: none;
+  }
+  .assist.is-expanded .assist__msg--bot, .assist.is-expanded .assist__msg--bot:nth-last-child(2) { white-space: pre-line; max-width: 94%; }
+  .assist.is-expanded .assist__msg--you, .assist.is-expanded .assist__msg--you:nth-last-child(2) {
+    align-self: flex-end; max-width: 85%; padding: 9px 13px; border-radius: 14px 14px 4px 14px; font-style: normal;
+    color: #f4f1ec; background: rgba(140,194,30,0.14); box-shadow: inset 0 0 0 1px rgba(140,194,30,0.3);
+  }
+  .assist.is-expanded .assist__msg--you::before { content: none; }
+  .assist.is-expanded .assist__msg .w { color: rgba(244,241,236,0.32); }
+  .assist.is-expanded .assist__msg .w.on { color: #f8f5f0; }
+  .assist.is-expanded .assist__status, .assist.is-expanded .assist__chips, .assist.is-expanded .assist__voice, .assist.is-expanded .assist__type { flex: none; }
+}
+/* phone: the chat sheet takes the whole screen */
+@media (max-width: 720px) {
+  .assist.is-expanded, .assist.is-expanded.is-docked, .assist.is-expanded.is-free, .assist.is-expanded.is-invite {
+    height: calc(100dvh - var(--kb, 0px) - 8px) !important; max-height: none !important; border-radius: 16px 16px 0 0;
+  }
+}
+@media (max-width: 720px) {
+  .assist__expand { width: 32px; height: 32px; }
+  .assist__expand svg { width: 14px; height: 14px; }
+}
+
+/* ═══ 17 Dec: the light glass theme ═══════════════════════════════════════════════════════════════
+   Frosted white glass over the page (white and dark pages alike), ink text, the site's greens for the
+   accents (--leaf-ink, deep enough to read on white). Placed last, so it wins over the dark styles above. */
+.assist {
+  --a-text: var(--ink, #08090b);
+  --a-mute: rgba(13,15,18,0.55);
+  --a-line: rgba(13,15,18,0.09);
+  --a-green: var(--leaf-ink, #367219);
+}
+.assist .assist__bg {
+  background: linear-gradient(180deg, rgba(255,255,255,0.88), rgba(250,249,246,0.82));
+  -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.75), 0 0 0 1px rgba(13,15,18,0.07), 0 24px 60px -24px rgba(13,15,18,0.38), 0 2px 10px -4px rgba(13,15,18,0.12);
+}
+.assist .assist__name { color: var(--a-green); }
+.assist .assist__sub, .assist[data-voice="speaking"] .assist__sub, .assist[data-voice="listening"] .assist__sub { color: var(--a-mute); }
+.assist[data-voice="speaking"] .assist__sub, .assist[data-voice="listening"] .assist__sub { color: var(--a-green); }
+.assist .assist__eq i { background: var(--leaf); }
+.assist .assist__close:hover, .assist .assist__expand:hover, .assist .assist__expand[aria-pressed="true"] { background: rgba(13,15,18,0.06); color: var(--a-green); }
+.assist .assist__expand:focus-visible { outline-color: var(--leaf); }
+.assist .assist__mic[aria-pressed="true"], .assist[data-voice="speaking"] .assist__mic { background: #ffffff; box-shadow: 0 0 0 1px rgba(13,15,18,0.12); }
+
+/* the words */
+.assist .assist__msg { color: var(--a-text); text-shadow: none; }
+.assist .assist__msg--you { color: rgba(13,15,18,0.78); }
+.assist .assist__msg--you::before { color: var(--a-mute); }
+.assist .assist__msg .w { color: rgba(13,15,18,0.26); }
+.assist .assist__msg .w.on { color: var(--a-text); }
+.assist .assist__msg .w.now { color: var(--a-green); text-shadow: none; }
+.assist .assist__msg--you .w.on { color: rgba(13,15,18,0.78); }
+.assist .assist__msg--you.is-live::after { color: var(--leaf); }
+
+/* what she's doing, the suggestions, the voice line */
+.assist .assist__status { color: rgba(13,15,18,0.7); }
+.assist .assist__status[data-kind="invite"] { color: var(--a-green); }
+.assist .assist__chip { border-color: rgba(13,15,18,0.1); background: rgba(255,255,255,0.65); color: var(--a-text); box-shadow: 0 1px 2px rgba(13,15,18,0.04); }
+.assist .assist__chip::before { background: var(--leaf); box-shadow: none; }
+.assist .assist__chip:hover { background: rgba(140,194,30,0.16); border-color: rgba(91,168,41,0.45); color: var(--a-text); }
+.assist[data-voice="listening"] .assist__voice, .assist[data-voice="tap"] .assist__voice, .assist[data-voice="rejoining"] .assist__voice { color: var(--a-green); }
+.assist[data-voice="denied"] .assist__voice, .assist[data-voice="system"] .assist__voice, .assist[data-voice="nomic"] .assist__voice,
+.assist[data-voice="busy"] .assist__voice, .assist[data-voice="unsupported"] .assist__voice, .assist[data-voice="offline"] .assist__voice {
+  background: rgba(214,120,72,0.1); border-color: rgba(214,120,72,0.3); color: #9a4318;
+}
+.assist[data-voice="found"] .assist__voice { background: rgba(140,194,30,0.12); border-color: rgba(91,168,41,0.35); color: var(--a-green); }
+.assist[data-voice="denied"] .assist__mic, .assist[data-voice="system"] .assist__mic, .assist[data-voice="nomic"] .assist__mic, .assist[data-voice="busy"] .assist__mic { color: #9a4318; }
+
+/* the text box */
+.assist .assist__type input { border-color: rgba(13,15,18,0.12); background: rgba(255,255,255,0.75); color: var(--a-text); }
+.assist .assist__type input::placeholder { color: rgba(13,15,18,0.42); }
+.assist .assist__type input:focus { outline-color: var(--leaf); }
+.assist .assist__type button { color: #ffffff; }
+
+/* the stem down to the leaf */
+.assist.is-docked::after { background: linear-gradient(180deg, rgba(91,168,41,0.7), rgba(91,168,41,0)); }
+
+/* expanded: the same glass, a little more solid for reading a long conversation */
+@media (min-width: 721px) {
+  .assist.is-expanded .assist__bg { background: linear-gradient(180deg, rgba(255,255,255,0.92), rgba(250,249,246,0.88)); }
+  .assist.is-expanded .assist__head { border-bottom-color: var(--a-line); }
+  .assist.is-expanded .assist__log { scrollbar-color: rgba(13,15,18,0.2) transparent; }
+  .assist.is-expanded .assist__msg .w { color: rgba(13,15,18,0.26); }
+  .assist.is-expanded .assist__msg .w.on { color: var(--a-text); }
+  .assist.is-expanded .assist__msg--you, .assist.is-expanded .assist__msg--you:nth-last-child(2) {
+    color: var(--a-text); background: rgba(140,194,30,0.16); box-shadow: inset 0 0 0 1px rgba(91,168,41,0.3);
+  }
+}
+
+/* phone: the chat sheet in the same glass */
+@media (max-width: 720px) {
+  .assist .assist__bg {
+    background: rgba(250,249,246,0.9); -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.8), 0 0 0 1px rgba(13,15,18,0.06), 0 -24px 60px -24px rgba(13,15,18,0.35);
+  }
+  .assist::before { background: rgba(13,15,18,0.18); }
+  .assist .assist__head { border-bottom-color: var(--a-line); }
+  .assist .assist__min, .assist .assist__close { color: rgba(13,15,18,0.6); }
+  .assist .assist__min:active, .assist .assist__close:active { background: rgba(13,15,18,0.06); }
+  .assist .assist__msg--you { color: var(--a-text); background: rgba(140,194,30,0.16); box-shadow: inset 0 0 0 1px rgba(91,168,41,0.3); }
+  .assist .assist__msg .w { color: rgba(13,15,18,0.28); }
+  .assist .assist__type { background: rgba(255,255,255,0.7); box-shadow: inset 0 0 0 1px rgba(13,15,18,0.1); }
+  .assist .assist__type input { background: none; }
+}
+
+/* ═══ 17 Dec (2): the mic inside the message box, the side panel, the thinking bubble ═══════════════ */
+
+/* the header's view buttons: side panel ◫ and expand ⤢ (both like the close beside them) */
+.assist .assist__side { width: 22px; height: 22px; flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--a-mute); background: none; border: 0; transition: background-color 0.3s, color 0.3s; }
+.assist .assist__side svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.assist .assist__side:hover, .assist .assist__side[aria-pressed="true"] { background: rgba(13,15,18,0.06); color: var(--a-green); }
+.assist .assist__side:focus-visible { outline: 2px solid var(--leaf); outline-offset: 2px; }
+.assist .assist__head { gap: 6px; }
+
+/* the message box: one pill holding the text, the mic and send */
+.assist .assist__type {
+  gap: 4px; margin-top: 2px; padding: 4px 4px 4px 15px; border-radius: 999px;
+  border: 1px solid rgba(13,15,18,0.12); background: rgba(255,255,255,0.82);
+  box-shadow: 0 1px 2px rgba(13,15,18,0.05); transition: border-color 0.25s, box-shadow 0.25s;
+}
+.assist .assist__type:focus-within { border-color: rgba(91,168,41,0.75); box-shadow: 0 0 0 3px rgba(140,194,30,0.18); }
+.assist .assist__type input, .assist .assist__type input:focus { min-height: 38px; padding: 0; border: 0; border-radius: 0; background: none; outline: none; box-shadow: none; }
+.assist .assist__type .assist__mic {
+  width: 36px; height: 36px; border-radius: 50%; color: rgba(13,15,18,0.58); background: transparent; box-shadow: none; filter: none;
+  transition: background-color 0.25s, color 0.25s;
+}
+.assist .assist__type .assist__mic svg { width: 16px; height: 16px; }
+.assist .assist__type .assist__mic:hover { background: rgba(13,15,18,0.06); color: var(--a-green); transform: none; filter: none; }
+.assist .assist__type .assist__mic[aria-pressed="true"], .assist[data-voice="listening"] .assist__type .assist__mic, .assist[data-voice="speaking"] .assist__type .assist__mic {
+  color: #0c1407; background: linear-gradient(135deg, #c8ee62, #8cc21e 45%, #4f9a26);
+}
+html[lang='ar'] .assist .assist__type .assist__mic svg { transform: none; }
+.assist .assist__type .assist__send { width: 38px; height: 38px; border-radius: 50%; background: var(--leaf); color: #ffffff; }
+.assist .assist__type .assist__send:hover { filter: brightness(1.08); }
+
+/* the side panel ◫: the chat down the right of the page, under the site's header, the whole conversation in it */
+@media (min-width: 721px) {
+  .assist.is-side, .assist.is-side.is-docked, .assist.is-side.is-free, .assist.is-side.is-invite {
+    left: auto !important; right: 12px !important; top: calc(var(--nav-h, 72px) + 8px) !important; bottom: 12px !important;
+    width: min(400px, calc(100vw - 24px)) !important; height: auto !important;
+    display: flex; flex-direction: column; gap: 10px; padding: 16px 16px 14px 18px; border-radius: 18px;
+    opacity: 1; pointer-events: auto;
+  }
+  .assist.is-side::after, .assist.is-side .assist__bg::before { display: none; }
+  .assist.is-side .assist__bg { background: linear-gradient(180deg, rgba(255,255,255,0.93), rgba(250,249,246,0.9)); }
+  .assist.is-side .assist__head { flex: none; padding-bottom: 11px; border-bottom: 1px solid var(--a-line); }
+  .assist.is-side .assist__log {
+    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(13,15,18,0.2) transparent;
+    display: flex; flex-direction: column; gap: 12px; padding: 4px 4px 4px 0;
+  }
+  .assist.is-side .assist__log:empty { display: flex; }
+  .assist.is-side .assist__msg, .assist.is-side .assist__msg:not(:nth-last-child(-n+2)), .assist.is-side .assist__msg:nth-last-child(2) {
+    display: block; opacity: 1; font-size: 0.92rem; white-space: normal; overflow: visible; text-overflow: clip; text-shadow: none;
+  }
+  .assist.is-side .assist__msg--bot, .assist.is-side .assist__msg--bot:nth-last-child(2) { white-space: pre-line; max-width: 94%; }
+  .assist.is-side .assist__msg--you, .assist.is-side .assist__msg--you:nth-last-child(2) {
+    align-self: flex-end; max-width: 85%; padding: 9px 13px; border-radius: 14px 14px 4px 14px; font-style: normal;
+    color: var(--a-text); background: rgba(140,194,30,0.16); box-shadow: inset 0 0 0 1px rgba(91,168,41,0.3);
+  }
+  .assist.is-side .assist__msg--you::before { content: none; }
+  .assist.is-side .assist__msg .w { color: rgba(13,15,18,0.26); }
+  .assist.is-side .assist__msg .w.on { color: var(--a-text); }
+  .assist.is-side .assist__status, .assist.is-side .assist__chips, .assist.is-side .assist__voice, .assist.is-side .assist__type { flex: none; }
+}
+/* (while the side panel is open, the leaf and her notes over the page step aside) */
+html.assist-side .assist-dock, html.assist-side .assist-cap, html.assist-side .assist-tag { opacity: 0; visibility: hidden; pointer-events: none; }
+.assist-dock, .assist-cap { transition: opacity 0.3s, visibility 0.3s; }
+/* phone: the side panel is the full-screen chat (the ⤢ button does the same, so ◫ is not shown) */
+@media (max-width: 720px) {
+  .assist.is-side, .assist.is-side.is-docked, .assist.is-side.is-free, .assist.is-side.is-invite {
+    height: calc(100dvh - var(--kb, 0px) - 8px) !important; max-height: none !important; border-radius: 16px 16px 0 0;
+  }
+  .assist .assist__side { display: none; }
+}
+
+/* ── thinking: a ring in our greens turns round a pulsing core, and the words shimmer ── */
+.assist .assist__msg.assist__thinking, .assist .assist__msg.assist__thinking:nth-last-child(2) {
+  display: flex !important; align-items: center; gap: 10px; opacity: 1; padding: 2px 0; font-style: normal;
+  white-space: nowrap; overflow: hidden; max-width: 100%;
+}
+.assist__think-mark { position: relative; width: 22px; height: 22px; flex: none; }
+.assist__think-ring {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(200,238,98,0) 0deg, #c8ee62 110deg, #5ba829 230deg, rgba(54,114,25,0) 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  animation: assist-think-spin 0.9s linear infinite;
+}
+.assist__think-core {
+  position: absolute; inset: 6px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #d9f58a, #8cc21e 55%, #3d8a22);
+  box-shadow: 0 0 10px rgba(140,194,30,0.55);
+  animation: assist-think-pulse 1.2s ease-in-out infinite;
+}
+.assist__think-text {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  font-size: 0.86rem; font-weight: 500; letter-spacing: -0.005em;
+  background: linear-gradient(90deg, rgba(13,15,18,0.4) 0%, rgba(13,15,18,0.4) 38%, var(--leaf-ink, #367219) 50%, rgba(13,15,18,0.4) 62%, rgba(13,15,18,0.4) 100%);
+  background-size: 260% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: assist-shimmer 1.9s linear infinite;
+}
+@keyframes assist-think-spin { to { transform: rotate(360deg); } }
+@keyframes assist-think-pulse { 0%, 100% { transform: scale(0.72); opacity: 0.75; } 50% { transform: scale(1); opacity: 1; } }
+@keyframes assist-shimmer { from { background-position: 100% 0; } to { background-position: -160% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .assist__think-ring, .assist__think-core, .assist__think-text { animation: none; }
+  .assist__think-text { background: none; color: rgba(13,15,18,0.62); }
+}
+/* (in the message box the mic glows only when it is really on, not while she thinks) */
+.assist[data-voice="thinking"] .assist__type .assist__mic:not([aria-pressed="true"]) .assist__mic-ring { opacity: 0; animation: none; }
+
+/* ═══ 17 Dec (3): the side panel as its own column, not over the page ════════════════════════════════
+   On a window 1300 px wide or more, ◫ splits it like a browser's side panel: the chat takes a column down
+   the right, and the whole site (its header, menu, quick view, enquiry list) moves into the space left of
+   it, at least 900 px, so every page keeps its desktop layout. assistant.ts (syncSide) sets
+   html.assist-side and has the page re-measure itself. (A narrower window gets the floating panel.)
+   --vw is the site's width unit: 1% of the page's width. Every stylesheet sizes with it instead of vw
+   (17 Dec), so headings, the footer's wordmark, spacing and grids fit the page beside the chat. */
+:root { --vw: 1vw; }
+@media (min-width: 1300px) {
+  :root { --assist-side-w: 400px; }
+  html.assist-side { --vw: calc((100vw - var(--assist-side-w)) / 100); }
+  html.assist-side body { margin-right: var(--assist-side-w); }
+  html.assist-side :is(.nav, .menu, .loader, .qv) { right: var(--assist-side-w); }
+  html.assist-side .tray { left: calc(50% - var(--assist-side-w) / 2); }
+  html.assist-side .ab-rail { right: calc(var(--gutter) + var(--assist-side-w)); }
+  .assist.is-side, .assist.is-side.is-docked, .assist.is-side.is-free, .assist.is-side.is-invite {
+    left: auto !important; right: 0 !important; top: 0 !important; bottom: 0 !important;
+    width: var(--assist-side-w) !important; height: 100dvh !important;
+    padding: 18px 18px 16px 20px; border-radius: 0; z-index: 92;
+  }
+  .assist.is-side .assist__bg {
+    border-radius: 0;
+    background: linear-gradient(180deg, rgba(252,251,248,0.97), rgba(246,245,240,0.97));
+    box-shadow: inset 1px 0 0 rgba(13,15,18,0.1), -18px 0 40px -30px rgba(13,15,18,0.35);
+  }
+}
+
+/* links in her replies (assistant.ts wordInto): WhatsApp and Telegram as buttons, any other address as a link */
+.assist .assist__link { color: var(--a-green); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.assist .assist__linkbtn {
+  display: inline-flex; align-items: center; margin: 4px 0; padding: 7px 14px; border-radius: 999px;
+  font-size: 0.82rem; font-weight: 500; font-style: normal; line-height: 1.2; text-decoration: none; white-space: nowrap;
+  transition: filter 0.25s, transform 0.25s var(--ease);
+}
+.assist .assist__linkbtn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.assist .assist__linkbtn--wa { background: #25d366; color: #0b0e12; }
+.assist .assist__linkbtn--tg { background: #229ed9; color: #ffffff; }
+
+/* #179: her older replies keep their line breaks too (the rule that shows the whole conversation set them to
+   "normal" for every line but the last two) */
+.assist:is(.is-expanded, .is-side) .assist__msg--bot:not(:nth-last-child(-n+2)) { white-space: pre-line; }
+@media (max-width: 720px) {
+  .assist .assist__msg--bot:not(:nth-last-child(-n+2)) { white-space: pre-line; }
 }

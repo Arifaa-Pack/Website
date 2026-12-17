@@ -4,7 +4,7 @@ import type Lenis from 'lenis';
 import type { FamilyInfo, PageName, QuoteFill } from './types';
 import { env } from '@/lib/env';
 import { createBrain } from '@/assistant/brain';
-import { currentSession, sendContact, ApiError, apiEnabled, type EventOut, type SiteAction } from '@/lib/arifaApi';
+import { continueFromLink, currentSession, hasContinueLink, sendContact, ApiError, apiEnabled, type EventOut, type SiteAction } from '@/lib/arifaApi';
 import { enquiry } from '@/lib/enquiry';
 import { initNudges } from '@/assistant/nudges';
 import { askedFor, extractContact, type ContactFields, type Expecting } from '@/assistant/contactCapture';
@@ -42,7 +42,7 @@ const SUGGEST = [
 ];
 const GREETING = tc('Hi, welcome to Arifa Pack! What are you looking for today?');
 const VOICE_LABEL: Record<string, string> = Object.fromEntries(Object.entries({
-  off: 'Type below, or tap the mic and talk',
+  off: '', // (no line when idle: the text box's placeholder says it)
   connecting: 'Connecting…',
   listening: 'Listening… go ahead',
   thinking: 'Thinking…',
@@ -63,6 +63,7 @@ const ORB_LABEL: Record<string, string> = Object.fromEntries(Object.entries({
   unavailable: 'Voice isn’t available right now. You can type instead.',
 }).map(([k, v]) => [k, tc(v)]));
 const HINT = 'arifa-dock-hint';
+const LOG_KEEP = 40; // lines of the conversation kept on screen and from page to page (the expanded chat shows them all)
 
 export type HeroAssist = {
   labelFor(id: string): HTMLElement | null;
@@ -145,7 +146,7 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
   // (state.open and state.log live in sessionStorage: this tab only, gone when it closes)
   const remember = (who: 'you' | 'bot' | 'wa', text: string) => {
     if (!text) return;
-    state.log = [...(state.log || []), { who, text }].slice(-5);
+    state.log = [...(state.log || []), { who, text }].slice(-LOG_KEEP);
     save(state);
   };
   const keepOpen = (on: boolean) => {
@@ -153,7 +154,7 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
     state.open = on;
     save(state);
   };
-  const trim = () => { while (log.children.length > 5) log.firstElementChild.remove(); };
+  const trim = () => { while (log.children.length > LOG_KEEP) log.firstElementChild.remove(); };
   // phone: the one line the closed bar says. 'done': what she did on the page (✓); 'note': a word from
   // her while the chat is closed. Kept from page to page (state.done) until the next turn starts
   const barLine = (text: string | null, kind: 'done' | 'note' = 'done') => {
@@ -275,6 +276,29 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
     if (orb && capState) { capState.textContent = ORB_LABEL[s] || ''; placeCap(); }
   };
 
+  // links in her words can be tapped (#165: the wa.me link when the visitor chose WhatsApp; the t.me link for
+  // Telegram, 4 Dec §3.3): WhatsApp and Telegram as buttons, any other web address as a link. Only http(s).
+  function linkEl(url: string): HTMLAnchorElement {
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    let host = '';
+    try { host = new URL(url).hostname.replace(/^www\./, ''); } catch { /* not a URL: shown as written */ }
+    if (host === 't.me' || host === 'telegram.me') { a.className = 'assist__linkbtn assist__linkbtn--tg'; a.textContent = tc('Continue on Telegram'); }
+    else if (host === 'wa.me' || host === 'api.whatsapp.com') { a.className = 'assist__linkbtn assist__linkbtn--wa'; a.textContent = tc('Continue on WhatsApp'); }
+    else { a.className = 'assist__link'; a.textContent = url; }
+    return a;
+  }
+  // one word of her line into its span: text, or a link (a word can hold a line break: #179)
+  function wordInto(w: HTMLElement, word: string) {
+    word.split(/(\n+)/).forEach((part) => {
+      const m = /^(https?:\/\/\S+?)([.,;:!?)]*)$/.exec(part);
+      if (!m) { w.appendChild(document.createTextNode(part)); return; }
+      w.appendChild(linkEl(m[1]));
+      if (m[2]) w.appendChild(document.createTextNode(m[2]));
+    });
+  }
   // a line as captions: every word there but dim, lit one by one at the pace it's said
   const pace = (text) => (env.reduced ? 0.01 : Math.min(5.5, Math.max(1.2, text.length / 14.5)));
   const caption = (li, text, duration) => {
@@ -282,7 +306,8 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
     const spans = text.split(' ').map((word, i, all) => {
       const w = document.createElement('span');
       w.className = 'w';
-      w.textContent = i < all.length - 1 ? `${word} ` : word;
+      wordInto(w, word);
+      if (i < all.length - 1) w.appendChild(document.createTextNode(' '));
       li.appendChild(w);
       return w;
     });
@@ -299,15 +324,54 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
     return { tween, finish };
   };
 
-  // Arifa's line (the backend's reply): it lights up word by word as captions
-  const say = async (text) => {
+  // ── she's thinking: one bubble, from the moment the visitor sends until her reply starts. A ring in our
+  // greens turns round the leaf, and the line under it shimmers: "Thinking…", then what the backend says
+  // it is doing ("Looking up aluminium containers…", its `status` events, #313). Never kept in the log. ──
+  let thinkingLi: HTMLLIElement | null = null;
+  function showThinking() {
+    if (thinkingLi?.isConnected) return;
     const li = document.createElement('li');
-    li.className = 'assist__msg assist__msg--bot';
-    li.innerHTML = '<span class="assist__dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+    li.className = 'assist__msg assist__msg--bot assist__thinking';
+    li.setAttribute('role', 'status');
+    li.innerHTML = '<span class="assist__think-mark" aria-hidden="true"><i class="assist__think-ring"></i><i class="assist__think-core"></i></span><span class="assist__think-text"></span>';
+    li.querySelector('.assist__think-text').textContent = tc('Thinking…');
     log.appendChild(li);
     trim();
-    gsap.from(li, { opacity: 0, y: 8, duration: 0.4, ease: 'expo.out' });
-    await wait(env.reduced ? 0 : 0.35);
+    if (!env.reduced) gsap.from(li, { opacity: 0, y: 8, duration: 0.4, ease: 'expo.out' });
+    log.scrollTop = log.scrollHeight;
+    thinkingLi = li;
+  }
+  function thinkingStep(text: string) {
+    const t = thinkingLi?.querySelector<HTMLElement>('.assist__think-text');
+    if (!t || !text || t.textContent === text) return;
+    if (env.reduced) { t.textContent = text; return; }
+    gsap.to(t, { opacity: 0, y: -4, duration: 0.18, ease: 'power2.in', onComplete: () => { t.textContent = text; gsap.fromTo(t, { opacity: 0, y: 4 }, { opacity: 1, y: 0, duration: 0.3, ease: 'expo.out' }); } });
+  }
+  // (her reply takes the bubble over; a turn that ends with nothing to say removes it)
+  function takeThinking(): HTMLLIElement | null {
+    const li = thinkingLi;
+    thinkingLi = null;
+    if (!li?.isConnected) return null;
+    gsap.killTweensOf(li.querySelector('.assist__think-text'));
+    li.className = 'assist__msg assist__msg--bot';
+    li.removeAttribute('role');
+    li.textContent = '';
+    return li;
+  }
+  const dropThinking = () => { takeThinking()?.remove(); };
+
+  // Arifa's line (the backend's reply): it lights up word by word as captions
+  const say = async (text) => {
+    let li = takeThinking();
+    if (!li) {
+      li = document.createElement('li');
+      li.className = 'assist__msg assist__msg--bot';
+      li.innerHTML = '<span class="assist__dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+      log.appendChild(li);
+      trim();
+      gsap.from(li, { opacity: 0, y: 8, duration: 0.4, ease: 'expo.out' });
+      await wait(env.reduced ? 0 : 0.35);
+    }
     const cap = caption(li, text, pace(text));
     remember('bot', text);
     noteAsk(text);
@@ -662,7 +726,8 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
       // the actions arrive while the reply is still being written: what stays on this page runs at
       // once (the page moves straight away); what leaves it waits until the reply has been shown
       const later: SiteAction[] = [];
-      const out = await brain.reply(text, { input, onAction: (a) => (leavesPage(a) ? later.push(a) : enqueue(a)) });
+      showThinking();
+      const out = await brain.reply(text, { input, onAction: (a) => (leavesPage(a) ? later.push(a) : enqueue(a)), onStatus: thinkingStep });
       sendPicked(picked); // the message has reached the backend: now the details it held go to /contact
       showSource();
       // phone, chat closed: her answer shows over the page (beside what she shows, else above the bar)
@@ -680,6 +745,7 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
       later.forEach(enqueue);
       await queue;
     } finally {
+      dropThinking();
       release();
     }
   }
@@ -797,8 +863,8 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
         await goQuote({ ...f, family: families[0], families, notes: f.message || f.detail } as QuoteFill);
         break;
       }
-      // the assistant asks in her own words; the visitor's answer is picked up by captureContact()
-      case 'ask_contact': expecting = Object.fromEntries((a.fields?.length ? a.fields : ['name', 'phone', 'email']).map((f: string) => [f, true])); break;
+      // #176 (16 Dec): no contact card any more: the backend no longer sends `ask_contact` (an old one is ignored);
+      // the assistant asks in her own words and the backend reads the answer from the chat
     }
     if (['show_family', 'show_product', 'navigate', 'scroll_to', 'factory_tour', 'add_to_enquiry'].includes(a.type)) lastShown = a;
     pointAt(a);
@@ -876,7 +942,27 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
     backendActions(out.actions);
   }
   // no visitor events while she is answering or while a voice call is on (FRONTEND_GUIDE step 5)
-  initNudges({ show: nudge, quiet: () => busy || !!liveVoice });
+  initNudges({
+    show: nudge,
+    quiet: () => busy || !!liveVoice,
+    // #233: the greeting waits for a visitor who has not written, and pauses while they type
+    hasWritten: () => (state.log || []).some((line) => line.who === 'you'),
+    typing: () => {
+      const el = document.activeElement as HTMLInputElement | null;
+      return !!el && el.tagName === 'INPUT' && !!el.value?.trim();
+    },
+  });
+  // #299 (16 Dec): opened from a "continue the chat" link: the chat continues as that buyer, on their deal
+  let welcomedBack = false; // (the home hero's hello must not clear it: opening())
+  if (hasContinueLink()) {
+    void continueFromLink().then((continued) => {
+      if (!continued) return;
+      welcomedBack = true;
+      openCard(true);
+      const welcome = tc('Welcome back! How can I help you today?');
+      void say(welcome);
+    });
+  }
   // the enquiry desk was sent with a chat open: the backend's follow-up question goes in the chat,
   // and the chat stays open (FRONTEND_GUIDE step 4, #85)
   document.addEventListener('arifa:assistant-reply', (e) => {
@@ -1015,7 +1101,7 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
   const hintOnce = () => {
     if (dock.hidden || !card.hidden || orb || phone()) return; // (phone: the bar says what it does)
     try { if (localStorage.getItem(HINT)) return; localStorage.setItem(HINT, '1'); } catch { return; }
-    setTimeout(() => { if (!orb && card.hidden) showCap(tc('Tap to chat · use the mic to talk'), tc('Drag the leaf anywhere you like.'), { hideIn: 5000 }); }, 900);
+    setTimeout(() => { if (!orb && card.hidden) showCap(tc('Tap to chat · use the mic to talk'), '', { hideIn: 5000 }); }, 900);
   };
   new MutationObserver(hintOnce).observe(dock, { attributes: true, attributeFilter: ['hidden'] });
 
@@ -1062,6 +1148,56 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
     if (state.done?.text) barLine(state.done.text, state.done.kind);
   }
   const fold = () => { card.hidden = true; keepOpen(false); };
+
+  // ── the chat's three sizes (17 Dec), never dragged, the choice kept from page to page (state.view):
+  //    card   the small card above the leaf (the last two lines);
+  //    window ⤢ its own chat window above the leaf, the whole conversation scrolling;
+  //    side   ◫ a full-height panel down the right of the page, like a browser's side panel.
+  // The two header buttons switch to their view and back to the card; Esc goes back to the card. ──
+  type View = 'card' | 'window' | 'side';
+  const expandBtn = card.querySelector<HTMLButtonElement>('[data-assist-expand]');
+  const sideBtn = card.querySelector<HTMLButtonElement>('[data-assist-side]');
+  let view: View = 'card';
+  // (side panel: the leaf and her notes over the page step aside while the panel is open)
+  // (a wide screen: the side panel is its own column and the page moves left of it, assistant.css; the page's
+  //  scroll effects, pinned sections and 3D scenes then measure themselves again for the narrower page)
+  const syncSide = () => {
+    const html = document.documentElement;
+    const on = view === 'side' && !card.hidden;
+    if (html.classList.contains('assist-side') === on) return;
+    html.classList.toggle('assist-side', on);
+    requestAnimationFrame(() => { window.dispatchEvent(new Event('resize')); ScrollTrigger.refresh(); });
+  };
+  new MutationObserver(syncSide).observe(card, { attributes: true, attributeFilter: ['hidden'] });
+  function setView(next: View, { animate = true } = {}) {
+    view = next;
+    card.classList.toggle('is-expanded', next === 'window');
+    card.classList.toggle('is-side', next === 'side');
+    expandBtn?.setAttribute('aria-pressed', String(next === 'window'));
+    expandBtn?.setAttribute('aria-label', tc(next === 'window' ? 'Make the chat smaller' : 'Expand the chat'));
+    sideBtn?.setAttribute('aria-pressed', String(next === 'side'));
+    sideBtn?.setAttribute('aria-label', tc(next === 'side' ? 'Close the side panel' : 'Open the chat as a side panel'));
+    if (state.view !== next) { state.view = next; delete state.expanded; save(state); }
+    syncSide();
+    if (animate && !env.reduced && !card.hidden) {
+      gsap.fromTo(card, next === 'side' ? { opacity: 0.4, x: 40 } : { opacity: 0.6, scale: 0.97 }, { opacity: 1, x: 0, scale: 1, duration: 0.4, ease: 'expo.out', clearProps: 'opacity,transform,scale' });
+    }
+    requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+  }
+  const switchTo = (target: View) => {
+    const next: View = view === target ? 'card' : target;
+    if (next !== 'card' && !card.classList.contains('is-docked')) openCard(true); // (from beside the home hero: to its corner)
+    card.classList.remove('is-invite', 'is-away');
+    keepOpen(true);
+    setView(next);
+    card.querySelector<HTMLInputElement>('[data-assist-type] input')?.focus({ preventScroll: true });
+  };
+  expandBtn?.addEventListener('click', () => switchTo('window'));
+  sideBtn?.addEventListener('click', () => switchTo('side'));
+  card.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && view !== 'card') { e.preventDefault(); const was = view; setView('card'); (was === 'side' ? sideBtn : expandBtn)?.focus(); }
+  });
+  setView((state.view as View) || (state.expanded ? 'window' : 'card'), { animate: false });
   card.querySelector<HTMLElement>('[data-assist-min]')?.addEventListener('click', fold);
   let drag: { y: number; dy: number } | null = null;
   card.addEventListener('touchstart', (e) => {
@@ -1160,7 +1296,8 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
         m.text.split(' ').forEach((word, i, all) => {
           const w = document.createElement('span');
           w.className = 'w on';
-          w.textContent = i < all.length - 1 ? `${word} ` : word;
+          wordInto(w, word);
+          if (i < all.length - 1) w.appendChild(document.createTextNode(' '));
           li.appendChild(w);
         });
       } else li.textContent = m.text;
@@ -1186,8 +1323,9 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
   }
   // the header tag: "Live AI" once the backend has answered, "Offline" when it can't be reached
   const tag = card.querySelector<HTMLElement>('.assist__name .mono');
-  function showSource() { tag.textContent = tc(brain.online() ? 'Live AI' : 'Offline'); }
+  function showSource() { tag.textContent = tc(brain.online() ? 'Live AI' : 'Offline'); card.dataset.conn = brain.online() ? 'online' : 'offline'; }
   tag.textContent = tc(apiEnabled() ? 'Live AI' : 'Offline');
+  card.dataset.conn = apiEnabled() ? 'online' : 'offline';
 
   const api = {
     // (kept for the pages' start scripts)
@@ -1206,6 +1344,7 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
     async opening(heroApi) {
       if (heroApi) hero = heroApi;
       if (state.pending) return; // (arrive() is carrying on from another page)
+      if (welcomedBack || hasContinueLink()) { dock.hidden = false; return; } // (#299: "Welcome back" is the hello)
       if (dock.hidden) { dock.hidden = false; if (!env.reduced) gsap.from(leafBox, { scale: 0, duration: 0.7, ease: 'back.out(2)' }); }
       if (state.docked || (performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'back_forward') return;
       await wait(0.5);

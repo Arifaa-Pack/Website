@@ -27,6 +27,11 @@ export const env = {
 // the stylesheet drops the costliest effects (html.lite).
 if (env.webgl === false && softwareGL()) document.documentElement.classList.add('lite');
 
+/** the page's width in pixels: the window's, or (the chat open as a side panel, html.assist-side) the
+ *  part of it left of the chat (assistant.css). For layouts that measure "the screen". */
+export const pageWidth = () =>
+  document.documentElement.classList.contains('assist-side') && document.body ? document.body.clientWidth : window.innerWidth;
+
 /** pointer position in pixels (x, y), as -1…1 across the window (nx, ny), and its speed */
 export const mouse = { x: innerWidth / 2, y: innerHeight / 2, nx: 0, ny: 0, speed: 0 };
 
