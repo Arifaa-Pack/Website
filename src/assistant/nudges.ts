@@ -15,15 +15,39 @@
   Quiet rule (FRONTEND_GUIDE step 5, 1 Dec #86): no event at all while the assistant is answering
   (from sending a message until its reply is done) and none during a voice call. `quiet()` says so;
   an event that falls in that time is dropped, not sent later.
+
+  The greeting (#233, #308, 16 Dec): a visitor who has not written after about 40 seconds on the site gets one
+  short greeting written by the AI for the page (the timer pauses while the assistant answers or the visitor
+  types); once a visit (this tab). It is the one event sent without a conversation: it starts one.
 */
-import { apiEnabled, sendEvent, siteContext, type EventOut, type EventType } from '@/lib/arifaApi';
+import { apiEnabled, sendEvent, sendGreeting, siteContext, type EventOut, type EventType } from '@/lib/arifaApi';
 import { enquiry } from '@/lib/enquiry';
 
 const DWELL = 20_000;
 const IDLE = 45_000;
+const GREETING = 40_000;
+const GREETED = 'kx_greeted';
 
-export function initNudges({ show, quiet = () => false }: { show: (out: EventOut) => void; quiet?: () => boolean }) {
+export function initNudges({ show, quiet = () => false, hasWritten = () => false, typing = () => false }: {
+  show: (out: EventOut) => void; quiet?: () => boolean; hasWritten?: () => boolean; typing?: () => boolean;
+}) {
   if (!apiEnabled()) return;
+
+  // #233: one greeting for a new visitor who has not written after 40 s (the backend decides whether to answer)
+  let greeted = false;
+  try { greeted = sessionStorage.getItem(GREETED) === '1'; } catch { /* private mode */ }
+  if (!greeted) {
+    let waited = 0;
+    const tick = setInterval(() => {
+      if (hasWritten()) { clearInterval(tick); return; }
+      if (quiet() || typing()) return; // (paused while she answers or the visitor types)
+      waited += 1000;
+      if (waited < GREETING) return;
+      clearInterval(tick);
+      try { sessionStorage.setItem(GREETED, '1'); } catch { /* private mode */ }
+      void sendGreeting(siteContext()).then((out) => { if (out?.reply || out?.actions?.length) show(out); });
+    }, 1000);
+  }
 
   const send = async (type: EventType, opts: Parameters<typeof sendEvent>[1] = {}) => {
     if (quiet()) return; // (the assistant is answering, or a voice call is on)

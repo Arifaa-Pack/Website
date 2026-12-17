@@ -37,6 +37,7 @@ export type Session = {
   language: string;
   voice_available: boolean;
   voice_consent: boolean; // (ours: whether it was started with voice consent)
+  continued?: boolean; // #299: the session continues a buyer's chat from a "continue the chat" link
 };
 export type MessageOut = { reply: string | null; language: string; handed_over: boolean; actions?: SiteAction[] };
 
@@ -61,12 +62,57 @@ export type SiteAction = {
 );
 export type VoiceOut = { livekit_url: string; token: string; room: string; language: string; expires_at: string };
 
-/** a refused call: the HTTP status and, for business errors, the problem+json `reason` */
+/**
+ * a refused call: the HTTP status and, for business errors, the problem+json `reason`. `detail` is the backend's
+ * own sentence for the visitor (#224, #312: what is wrong and how to put it right); null for a network failure.
+ */
 export class ApiError extends Error {
-  constructor(public status: number, public reason: string | null = null, message = '') {
+  constructor(public status: number, public reason: string | null = null, message = '', public detail: string | null = null) {
     super(message || `Arifa API ${status}${reason ? ` (${reason})` : ''}`);
   }
 }
+
+/** the problem+json body of a refused call: its `reason` and the `detail` written for the visitor */
+async function refusal(r: Response): Promise<ApiError> {
+  let reason: string | null = null;
+  let detail: string | null = null;
+  try {
+    const p = await r.json();
+    reason = p?.reason ?? null;
+    detail = typeof p?.detail === 'string' && p.detail.trim() ? p.detail : null;
+  } catch { /* no body */ }
+  return new ApiError(r.status, reason, '', detail);
+}
+
+// ── #182 (16 Dec): the browser remembered for 90 days (only its hash is stored by the backend) ──
+const VISITOR_KEY = 'kx_visitor_key';
+const VISITOR_DAYS = 90;
+function visitorKey(): string | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(VISITOR_KEY) || 'null');
+    const fresh = saved && typeof saved.key === 'string' && Date.now() - Number(saved.at) < VISITOR_DAYS * 86_400_000;
+    const key: string = fresh ? saved.key : crypto.randomUUID();
+    localStorage.setItem(VISITOR_KEY, JSON.stringify({ key, at: Date.now() })); // (90 days from the last visit)
+    return key;
+  } catch { return null; } // (private mode: an ordinary visit)
+}
+
+// ── #299 (16 Dec): the "continue the chat" link (<site>/?continue=<token>, from the quotation message) ──
+const continueParam = () => {
+  try { return new URLSearchParams(location.search).get('continue'); } catch { return null; }
+};
+/** the link's token, taken off the address bar (so a reload or a shared address doesn't reuse it) */
+function takeContinueToken(): string | null {
+  const token = continueParam();
+  if (!token) return null;
+  try {
+    const url = new URL(location.href);
+    url.searchParams.delete('continue');
+    history.replaceState(history.state, '', url.toString());
+  } catch { /* keep the address as it is */ }
+  return token;
+}
+export const hasContinueLink = () => !!continueParam();
 
 // ── Cloudflare Turnstile: an invisible widget, run once per token we need ──
 let turnstileReady: Promise<any> | null = null;
@@ -153,19 +199,19 @@ async function call<T>(path: string, body: unknown, token?: string): Promise<T> 
     throw new ApiError(0, 'network', 'The Arifa API could not be reached.');
   }
   if (r.ok) return r.json() as Promise<T>;
-  let reason: string | null = null;
-  try { const p = await r.json(); reason = p?.reason ?? null; } catch { /* no body */ }
-  throw new ApiError(r.status, reason);
+  throw await refusal(r);
 }
 
 /** start a new conversation (§6 step 1). `voiceConsent`: the visitor chose to talk (the mic). */
-export async function startSession({ voiceConsent = false, language }: { voiceConsent?: boolean; language?: string } = {}) {
+export async function startSession({ voiceConsent = false, language, continueToken = null }: { voiceConsent?: boolean; language?: string; continueToken?: string | null } = {}) {
   const out = await call<Omit<Session, 'voice_consent'>>('/v1/public/sessions', {
     turnstile_token: await turnstileToken(),
     language: language ?? null,
     voice_consent: voiceConsent,
     cookie_consent: false, // (the site sets no tracking cookies)
     country_code: null,
+    visitor_key: visitorKey(), // #182: a browser seen before is a returning visitor (no greeting)
+    continue_token: continueToken, // #299: the chat continues as that buyer, on their deal
   });
   const s = { ...out, voice_consent: voiceConsent };
   store(s);
@@ -209,14 +255,14 @@ async function withSession<T>(fn: (s: Session) => Promise<T>, opts: { voiceConse
  */
 export function sendMessage(
   text: string,
-  { language, sessionLanguage, voiceConsent = false, context, onAction }: { language?: string; sessionLanguage?: string; voiceConsent?: boolean; context?: SiteContext; onAction?: (a: SiteAction) => void } = {},
+  { language, sessionLanguage, voiceConsent = false, context, onAction, onStatus }: { language?: string; sessionLanguage?: string; voiceConsent?: boolean; context?: SiteContext; onAction?: (a: SiteAction) => void; onStatus?: (line: string) => void } = {},
 ) {
   // `language`: only when the visitor chose one; null lets the backend answer in the language they write in
   const body = { text: text.slice(0, 2000), language: language ?? null, context: context || siteContext() };
-  return withSession((s) => streamTurn(`/v1/public/sessions/${s.session_id}/messages`, body, s.session_token, onAction), { voiceConsent, language: language ?? sessionLanguage });
+  return withSession((s) => streamTurn(`/v1/public/sessions/${s.session_id}/messages`, body, s.session_token, onAction, onStatus), { voiceConsent, language: language ?? sessionLanguage });
 }
 
-async function streamTurn(path: string, body: unknown, token: string, onAction?: (a: SiteAction) => void): Promise<MessageOut> {
+async function streamTurn(path: string, body: unknown, token: string, onAction?: (a: SiteAction) => void, onStatus?: (line: string) => void): Promise<MessageOut> {
   let r: Response;
   // a watchdog: the turn is dropped if the backend goes silent for 45 s (it answers in 3-19 s, streaming as it goes)
   const ctl = new AbortController();
@@ -234,9 +280,8 @@ async function streamTurn(path: string, body: unknown, token: string, onAction?:
     throw new ApiError(0, 'network', 'The Arifa API could not be reached.');
   }
   if (!r.ok) {
-    let reason: string | null = null;
-    try { reason = (await r.json())?.reason ?? null; } catch { /* no body */ }
-    throw new ApiError(r.status, reason);
+    clearTimeout(dog);
+    throw await refusal(r);
   }
   // plain JSON (no streaming on this backend)
   if (!(r.headers.get('content-type') || '').includes('text/event-stream') || !r.body) {
@@ -244,7 +289,7 @@ async function streamTurn(path: string, body: unknown, token: string, onAction?:
     (out.actions || []).forEach((a) => onAction?.(a));
     return out;
   }
-  // server-sent events: action … delta … done (or error)
+  // server-sent events: status … action … delta … done (or error)
   const out: MessageOut = { reply: null, language: '', handed_over: false, actions: [] };
   const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
   let buf = '';
@@ -264,10 +309,13 @@ async function streamTurn(path: string, body: unknown, token: string, onAction?:
       const raw = block.split(/\r?\n/).filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trimStart()).join('\n');
       let data: any = {};
       try { data = raw ? JSON.parse(raw) : {}; } catch { continue; }
-      if (event === 'action') { out.actions!.push(data); onAction?.(data); }
+      // #313 (16 Dec): a short line while the assistant works ("Looking up aluminium containers…"); never history
+      if (event === 'status') { if (typeof data.text === 'string') onStatus?.(data.text); }
+      else if (event === 'action') { out.actions!.push(data); onAction?.(data); }
       else if (event === 'delta') text += data.text || '';
       else if (event === 'done') { out.language = data.language || ''; out.handed_over = !!data.handed_over; }
-      else if (event === 'error') throw new ApiError(Number(data.status) || 500, data.code || null, data.message || '');
+      // the stream's error carries a message written for the visitor (#312): it is the detail to show
+      else if (event === 'error') throw new ApiError(Number(data.status) || 500, data.code || null, data.message || '', data.message || null);
     }
   }
   clearTimeout(dog);
@@ -345,11 +393,13 @@ export function sendContact(card: {
   const body = {
     name: card.name || null, company: card.company || null, phone: card.phone || null, email: card.email || null,
     whatsapp_opt_in: !!card.whatsapp_opt_in, email_opt_in: !!card.email_opt_in, consent_wording: card.consent_wording || null,
+    // 15 Dec (WP-H7) / #176: the chat's own copy; the backend reads the email and phone itself and keeps the name
+    source: 'chat',
   };
   return withSession((s) => call<{ ok: boolean }>(`/v1/public/sessions/${s.session_id}/contact`, body, s.session_token));
 }
 
-export type EventType = 'page_view' | 'product_open' | 'product_dwell' | 'enquiry_add' | 'idle';
+export type EventType = 'page_view' | 'product_open' | 'product_dwell' | 'enquiry_add' | 'idle' | 'greeting';
 export type EventOut = { reply?: string | null; actions?: any[] };
 
 /**
@@ -365,6 +415,40 @@ export async function sendEvent(type: EventType, { seconds, context }: { seconds
     return null; // (a missed event changes nothing for the visitor)
   }
 }
+
+/**
+ * #233 / #308 (16 Dec): one greeting for a new visitor who has not written after about 40 seconds. It starts the
+ * conversation if there isn't one (the greeting is the assistant speaking first); the backend decides whether to
+ * answer (never for a returning visitor, never after the visitor wrote) and its `reply` is the greeting.
+ */
+export async function sendGreeting(context?: SiteContext): Promise<EventOut | null> {
+  if (!BASE) return null;
+  try {
+    const s = await ensureSession({ language: isArabicPage() ? 'ar' : 'en' });
+    return await call<EventOut>(`/v1/public/sessions/${s.session_id}/events`, { type: 'greeting', context: context || siteContext(), seconds: 40 }, s.session_token);
+  } catch {
+    return null; // (no greeting is no loss)
+  }
+}
+
+/**
+ * #299 (16 Dec): the site opened from a "continue the chat" link: a new session with the link's token. `true`
+ * means the chat continues as that buyer, on their deal; `false` (an old or broken link) is an ordinary visit.
+ */
+export async function continueFromLink(): Promise<boolean> {
+  const token = takeContinueToken();
+  if (!BASE || !token) return false;
+  try {
+    store(null);
+    const s = await startSession({ language: isArabicPage() ? 'ar' : 'en', continueToken: token });
+    return !!s.continued;
+  } catch {
+    return false;
+  }
+}
+const isArabicPage = () => {
+  try { return document.documentElement.lang === 'ar' || location.pathname.startsWith('/ar'); } catch { return false; }
+};
 
 /** the Contact page's enquiry desk, sent to the CRM (instead of the email app). Returns its reference,
  *  and `reply`: with a chat open, the assistant's follow-up question (null without one). */

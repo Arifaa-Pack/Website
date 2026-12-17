@@ -177,6 +177,7 @@ export const arClient: Dict = {
   "A member of our sales team will continue with you shortly.": "سيتابع معك أحد أعضاء فريق المبيعات قريباً.",
   "One moment, a member of our team is with you.": "لحظة من فضلك، أحد أعضاء فريقنا معك الآن.",
   "Please slow down a moment, then try again.": "تمهّل قليلاً من فضلك، ثم حاول مرة أخرى.",
+  "Welcome back! How can I help you today?": "أهلاً بعودتك! كيف يمكنني مساعدتك اليوم؟",
   "Sorry, I couldn’t take that message. Could you say it another way?": "عذراً، لم أتمكن من استلام هذه الرسالة. هل يمكنك قولها بطريقة أخرى؟",
   "I’m not available right now. Please message our team on WhatsApp and they’ll help you straight away.": "لست متاحة الآن. يُرجى مراسلة فريقنا على واتساب وسيساعدونك فوراً.",
   "Chat on WhatsApp": "تحدّث معنا على واتساب",

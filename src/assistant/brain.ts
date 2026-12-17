@@ -15,8 +15,8 @@ import { phone } from '@/data/site';
 const WHATSAPP = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || phone.packaging.tel).replace(/\D/g, '');
 export const whatsappLink = () => `https://wa.me/${WHATSAPP}`;
 
-/** a turn's options: how the visitor spoke, and where the backend's site actions go */
-export type TurnOpts = { input?: 'text' | 'voice'; onAction?: (a: SiteAction) => void };
+/** a turn's options: how the visitor spoke, where the backend's site actions go, and its thinking-step lines (#313) */
+export type TurnOpts = { input?: 'text' | 'voice'; onAction?: (a: SiteAction) => void; onStatus?: (line: string) => void };
 /** a turn's result: the line to show, and the WhatsApp link when the backend couldn't answer */
 export type Turn = { say: string; whatsapp?: string };
 
@@ -44,6 +44,7 @@ export function createBrain() {
           voiceConsent,
           context: siteContext({ input: opts.input || 'text' }),
           onAction: opts.onAction,
+          onStatus: opts.onStatus,
         });
         online = true;
         console.info('[Arifa] answered by the backend');
@@ -53,10 +54,17 @@ export function createBrain() {
       } catch (e) {
         const status = e instanceof ApiError ? e.status : 0;
         console.warn('[Arifa] backend did not answer:', e instanceof ApiError ? `${e.status} ${e.reason || ''}` : e);
-        // the backend answered, and said no (its documented answers)
+        // #224 / #312 (16 Dec): the backend says what is wrong in words for the visitor (the day's limit, the
+        // assistant paused, a phone without its country code ...): show them. A 503 (paused, limit) keeps WhatsApp.
+        const detail = e instanceof ApiError ? e.detail : null;
+        if (status !== 0 && detail) {
+          online = true;
+          return status === 503 ? { say: detail, whatsapp: whatsappLink() } : { say: detail };
+        }
+        // the backend answered, and said no without words for the visitor
         if (status === 429) { online = true; return { say: tc('Please slow down a moment, then try again.') }; }
         if (status === 422) { online = true; return { say: tc('Sorry, I couldn’t take that message. Could you say it another way?') }; }
-        // 503, or not reachable at all
+        // 503, or not reachable at all: the generic line only for a network failure (#224)
         online = status === 503;
         return unavailable();
       }

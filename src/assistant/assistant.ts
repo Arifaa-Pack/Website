@@ -4,7 +4,7 @@ import type Lenis from 'lenis';
 import type { FamilyInfo, PageName, QuoteFill } from './types';
 import { env } from '@/lib/env';
 import { createBrain } from '@/assistant/brain';
-import { currentSession, sendContact, ApiError, apiEnabled, type EventOut, type SiteAction } from '@/lib/arifaApi';
+import { continueFromLink, currentSession, hasContinueLink, sendContact, ApiError, apiEnabled, type EventOut, type SiteAction } from '@/lib/arifaApi';
 import { enquiry } from '@/lib/enquiry';
 import { initNudges } from '@/assistant/nudges';
 import { askedFor, extractContact, type ContactFields, type Expecting } from '@/assistant/contactCapture';
@@ -662,7 +662,11 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
       // the actions arrive while the reply is still being written: what stays on this page runs at
       // once (the page moves straight away); what leaves it waits until the reply has been shown
       const later: SiteAction[] = [];
-      const out = await brain.reply(text, { input, onAction: (a) => (leavesPage(a) ? later.push(a) : enqueue(a)) });
+      // #313 (16 Dec): the backend's thinking-step lines ("Looking up aluminium containers…") show while she works
+      let thinking = '';
+      const onStatus = (line: string) => { thinking = line; status(line); };
+      const out = await brain.reply(text, { input, onAction: (a) => (leavesPage(a) ? later.push(a) : enqueue(a)), onStatus });
+      if (thinking && statusEl?.textContent === thinking) status(''); // (never kept once the answer is here)
       sendPicked(picked); // the message has reached the backend: now the details it held go to /contact
       showSource();
       // phone, chat closed: her answer shows over the page (beside what she shows, else above the bar)
@@ -797,8 +801,8 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
         await goQuote({ ...f, family: families[0], families, notes: f.message || f.detail } as QuoteFill);
         break;
       }
-      // the assistant asks in her own words; the visitor's answer is picked up by captureContact()
-      case 'ask_contact': expecting = Object.fromEntries((a.fields?.length ? a.fields : ['name', 'phone', 'email']).map((f: string) => [f, true])); break;
+      // #176 (16 Dec): no contact card any more: the backend no longer sends `ask_contact` (an old one is ignored);
+      // the assistant asks in her own words and the backend reads the answer from the chat
     }
     if (['show_family', 'show_product', 'navigate', 'scroll_to', 'factory_tour', 'add_to_enquiry'].includes(a.type)) lastShown = a;
     pointAt(a);
@@ -876,7 +880,25 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
     backendActions(out.actions);
   }
   // no visitor events while she is answering or while a voice call is on (FRONTEND_GUIDE step 5)
-  initNudges({ show: nudge, quiet: () => busy || !!liveVoice });
+  initNudges({
+    show: nudge,
+    quiet: () => busy || !!liveVoice,
+    // #233: the greeting waits for a visitor who has not written, and pauses while they type
+    hasWritten: () => (state.log || []).some((line) => line.who === 'you'),
+    typing: () => {
+      const el = document.activeElement as HTMLInputElement | null;
+      return !!el && el.tagName === 'INPUT' && !!el.value?.trim();
+    },
+  });
+  // #299 (16 Dec): opened from a "continue the chat" link: the chat continues as that buyer, on their deal
+  if (hasContinueLink()) {
+    void continueFromLink().then((continued) => {
+      if (!continued) return;
+      openCard(true);
+      const welcome = tc('Welcome back! How can I help you today?');
+      void say(welcome);
+    });
+  }
   // the enquiry desk was sent with a chat open: the backend's follow-up question goes in the chat,
   // and the chat stays open (FRONTEND_GUIDE step 4, #85)
   document.addEventListener('arifa:assistant-reply', (e) => {

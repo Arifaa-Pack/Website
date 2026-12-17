@@ -83,6 +83,8 @@
 .assist__msg:not(:nth-last-child(-n+2)) { display: none; }
 .assist__msg:nth-last-child(2) { opacity: 0.5; font-size: 0.74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .assist__msg--you { color: rgba(236,232,225,0.88); font-style: italic; }
+/* #179 (16 Dec): the contact check and links come on their own lines; the line before stays on one line */
+.assist__msg--bot { white-space: pre-line; }
 .assist__msg--you::before {
   content: "You \00B7  "; font-family: var(--f-mono); font-size: 0.5rem; font-style: normal; font-weight: 500;
   letter-spacing: 0.18em; text-transform: uppercase; color: rgba(236,232,225,0.55);
