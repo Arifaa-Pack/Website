@@ -104,7 +104,8 @@ function cmsProduct(d: ContentDoc, en?: ContentDoc): ProductEntry & { img: strin
     ref: s(p.ref),
     name: s(p.name, d.key),
     code: s(p.code),
-    qty: s(p.qty ?? p.packing),
+    // #353 (19 Dec): the packing is specs.pieces_per_carton; the CMS still sends a read-only qty copy
+    qty: s(p.specs?.pieces_per_carton ?? p.qty ?? p.packing),
     range: p.range === 'self' ? 'self' : 'trade',
     ...(Array.isArray(p.pack_of ?? p.packOf) ? { packOf: (p.pack_of ?? p.packOf) as string[] } : localPackOf.has(d.key) ? { packOf: localPackOf.get(d.key) } : {}),
     details: {

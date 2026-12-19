@@ -6,6 +6,7 @@ import type { Family } from '@/data/types';
 import { ProductCard } from './ProductCard';
 import { t } from '@/i18n';
 import { Picture } from '@/components/site/Picture';
+import { RichLines } from '@/components/site/RichText';
 
 function FamilyHeader({ f, n, nSelf, total, index, cover }: { f: Family; n: number; nSelf: number; total: number; index: number; cover?: string | null }) {
   return (
@@ -29,7 +30,7 @@ function FamilyHeader({ f, n, nSelf, total, index, cover }: { f: Family; n: numb
           {pad2(index + 1)} / {pad2(total)}
         </p>
         <h2 className="fhead__title">{f.name}</h2>
-        <p className="fhead__blurb">{f.blurb}</p>
+        <p className="fhead__blurb"><RichLines text={f.blurb} /></p>
         {/* (the "Self range" switch swaps in the self-range count: catalogueClient.ts) */}
         <p className="fhead__count mono" data-n={n} data-n-self={nSelf}>
           <b>{n}</b> <span>{t(n === 1 ? 'product' : 'products')}</span>

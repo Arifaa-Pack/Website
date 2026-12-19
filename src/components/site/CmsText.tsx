@@ -5,7 +5,7 @@
 
   Shows the CMS block's field (pages/<page> → blocks → section_id "intro" → heading) when it is
   published, otherwise the section's own text (the children). A body may hold blank lines: each
-  paragraph after the first becomes a line break.
+  paragraph after the first becomes a line break; it is the CMS's rich text (#354, RichText.tsx).
 
   Headings that reveal line by line (<span class="ab-line"><span>…</span></span>) pass `line`:
   each line of the CMS text is then wrapped the same way, so the animation still finds its lines.
@@ -14,6 +14,7 @@
 */
 import { Fragment, type ReactNode } from 'react';
 import { blockText } from '@/lib/content';
+import { RichLines } from '@/components/site/RichText';
 
 type Props = {
   section: string;
@@ -47,6 +48,8 @@ export function CmsText({ section, field, line, lineAttr, lineClasses = [], chil
       </>
     );
   }
+  // #354 (19 Dec): a body is the CMS's rich text (bold, italic, links, lists, small headings), kept inline
+  if (field === 'body') return <RichLines text={v} />;
   return (
     <>
       {parts.map((p, i) => (

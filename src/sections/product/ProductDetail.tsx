@@ -8,6 +8,7 @@ import { neighbours } from '@/data/catalogue';
 import type { Product } from '@/data/types';
 import { isAr, lh, t } from '@/i18n';
 import { Picture } from '@/components/site/Picture';
+import { RichLines } from '@/components/site/RichText';
 
 /** "1000", "1,000" or "20 units" -> "1,000" / "20"; null when the text is more than a number */
 function count(v: string | null | undefined): string | null {
@@ -24,7 +25,8 @@ export function ProductDetail({ p }: { p: Product }) {
   const rows: [string, string][] = [
     [t('Product'), title],
     [t('Catalogue code'), p.code && p.code !== '—' ? p.code : t('On request')],
-    [t('Packing'), p.qty || t('On request')],
+    // #353 (19 Dec): the packing is the CMS's pieces per unit; when it is set, the "One unit" row below says it
+    ...(p.details?.specs?.pieces_per_carton?.trim() ? [] : [[t('Packing'), p.qty || t('On request')] as [string, string]]),
     [t('Family'), p.familyName],
     [t('Range'), p.range === 'self' ? t('Arifa self range') : t('Trade')],
   ];
@@ -81,7 +83,7 @@ export function ProductDetail({ p }: { p: Product }) {
             </p>
             <p className="pd__ref">{p.ref}</p>
             <h1 className="pd__title">{p.name}</h1>
-            {d.description && <p className="pd__desc">{d.description}</p>}
+            {d.description && <p className="pd__desc"><RichLines text={d.description} /></p>}
             {p.range === 'self' && <span className="pd__tag mono">{t('Arifa self range')}</span>}
 
             <dl className="qv__spec pd__spec">
