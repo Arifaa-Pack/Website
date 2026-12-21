@@ -191,6 +191,13 @@ async function renewSession(old: Session, voiceConsent: boolean): Promise<Sessio
   }
 }
 export const currentSession = () => load();
+/** the session as stored (even past its expiry), for the chat history to keep with a conversation */
+export const storedSession = (): Session | null => {
+  try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; }
+};
+/** carry on on this session (a conversation opened again from the history), or none (a new chat): the next
+ *  message renews it if the backend still can (up to 24 h past its expiry), else starts a new one */
+export const switchSession = (s: unknown) => store(s && typeof s === 'object' && 'session_id' in s ? (s as Session) : null);
 
 async function call<T>(path: string, body: unknown, token?: string): Promise<T> {
   let r: Response;

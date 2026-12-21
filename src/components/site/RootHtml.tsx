@@ -37,6 +37,9 @@ export function RootHtml({ locale, children }: { locale: Locale; children: React
         {PRELOAD[locale].map((href) => (
           <link key={href} rel="preload" href={href} as="font" type="font/woff2" crossOrigin="" />
         ))}
+        {/* the page is first drawn only once the assistant's markup and its early restore are in (AssistantPanel.tsx),
+            so an open chat never flickers out and back on a page change (Chrome, Edge; others simply draw as before) */}
+        <link rel="expect" href="#arifa-assist-ready" {...{ blocking: 'render' }} />
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.replace('no-js','js')" }} />
         {/* the logo intro plays once per visit (tab): after that, pages open straight away, with no curtain flash (src/motion/loader.ts) */}
         <script dangerouslySetInnerHTML={{ __html: "try{if(sessionStorage.getItem('arifa-intro')==='1'){document.documentElement.classList.add('no-intro');setTimeout(function(){document.body&&document.body.classList.remove('is-loading')},6000)}}catch(e){}" }} />
