@@ -240,5 +240,6 @@ export const arClient: Dict = {
   "Make smaller": "تصغير",
   "Close side panel": "إغلاق اللوحة الجانبية",
   "Expand": "تكبير",
-  "Side panel": "لوحة جانبية"
+  "Side panel": "لوحة جانبية",
+  "I couldn’t start our chat: the security check didn’t finish. Please reload the page and try again.": "لم أتمكن من بدء المحادثة: لم يكتمل التحقق الأمني. يُرجى إعادة تحميل الصفحة والمحاولة مرة أخرى."
 };

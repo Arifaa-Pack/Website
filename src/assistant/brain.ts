@@ -61,6 +61,12 @@ export function createBrain() {
           online = true;
           return status === 503 ? { say: detail, whatsapp: whatsappLink() } : { say: detail };
         }
+        // the human check (Turnstile) didn't pass before the session could start: the backend wasn't asked
+        // at all, so not "unavailable": ask for a reload (WEBSITE_API.md §5: 403 → reload the widget)
+        if (e instanceof ApiError && /^turnstile/.test(e.reason || '')) {
+          online = apiEnabled();
+          return { say: tc('I couldn’t start our chat: the security check didn’t finish. Please reload the page and try again.') };
+        }
         // the backend answered, and said no without words for the visitor
         if (status === 429) { online = true; return { say: tc('Please slow down a moment, then try again.') }; }
         if (status === 422) { online = true; return { say: tc('Sorry, I couldn’t take that message. Could you say it another way?') }; }
