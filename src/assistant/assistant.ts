@@ -36,11 +36,10 @@ const centre = (el) => { const r = el.getBoundingClientRect(); return [r.left + 
 const visible = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
 
 // shortcuts under the greeting: each is sent to the backend as if typed
+// short enough to sit on one line
 const SUGGEST = [
-  { label: tc('Aluminium containers'), q: tc('aluminium containers') },
+  { label: tc('Containers'), q: tc('aluminium containers') },
   { label: tc('Microwave tubs'), q: tc('microwave containers') },
-  { label: tc('Foil rolls'), q: tc('aluminium foil') },
-  { label: tc('Get a quote'), q: tc('I need a quote') },
 ];
 const GREETING = tc('Hi, welcome to Arifa Pack! What are you looking for today?');
 const VOICE_LABEL: Record<string, string> = Object.fromEntries(Object.entries({
@@ -156,6 +155,7 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
       send.setAttribute('aria-label', tc(on ? 'Arifa is answering: send once she has finished' : 'Send'));
       send.title = on ? tc('Arifa is answering…') : '';
     }
+    if (!on) setTimeout(() => { if (!busy) restoreChips(); }, 0); // (the answer is in: the suggestions come back under it)
   };
   let queued: { text: string; input: 'text' | 'voice' } | null = null;
   let flying = false;
@@ -365,7 +365,7 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
     const li = document.createElement('li');
     li.className = 'assist__msg assist__msg--bot assist__thinking';
     li.setAttribute('role', 'status');
-    li.innerHTML = '<span class="assist__think-mark" aria-hidden="true"><i class="assist__think-ring"></i><i class="assist__think-core"></i></span><span class="assist__think-text"></span>';
+    li.innerHTML = '<span class="assist__think-mark" aria-hidden="true"><span class="assist__orbs"><i></i><i></i><i></i><b></b><b></b></span></span><span class="assist__think-text"></span>'; // (the glass orbs: assistant.css)
     li.querySelector('.assist__think-text').textContent = tc('Thinking…');
     log.appendChild(li);
     trim();
@@ -428,11 +428,26 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
       b.type = 'button';
       b.className = 'assist__chip';
       pillLabel(b, c.label);
+      // the quote is the one to act on, so it leads the row (always in view); the rest are questions to ask her
+      const quote = /quote|عرض/i.test(`${c.label} ${c.q}`);
+      if (quote) b.dataset.kind = 'quote';
+      b.insertAdjacentHTML('beforeend', '<svg class="assist__chip-go" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>');
       b.addEventListener('click', () => { bubble('you', c.label); handle(c.q); });
-      chipsEl.appendChild(b);
+      if (quote) chipsEl.prepend(b); else chipsEl.appendChild(b);
     });
     if (list.length) gsap.from(chipsEl.children, { opacity: 0, y: 6, duration: 0.5, stagger: 0.05, ease: 'expo.out' });
   };
+  // the suggestions sit under the conversation whenever the box is free for a new question
+  // (opened, reloaded, a page changed, an answer finished, a chat resumed)
+  // (only the ones not asked yet in this chat: a used suggestion never comes back, and when none
+  // are left the row stays empty; a new chat starts with all of them again)
+  function restoreChips() {
+    if (busy || liveVoice || chipsEl.children.length || !log.children.length) return;
+    const norm = (x: string) => x.trim().toLowerCase();
+    const asked = new Set((state.log || []).filter((m: Line) => m.who === 'you').map((m: Line) => norm(m.text)));
+    const left = SUGGEST.filter((c) => !asked.has(norm(c.label)) && !asked.has(norm(c.q)));
+    if (left.length) chips(left);
+  }
 
   // ── where the card sits: beside the hero's leaves, or docked above the leaf on the right ──
   const placeBesideHub = () => {
@@ -466,6 +481,7 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
     card.classList.toggle('is-docked', docked);
     if (docked) placeNearDock();
     else { card.classList.remove('is-free'); placeBesideHub(); }
+    restoreChips();
   };
   const isDocked = () => !dock.hidden;
 
@@ -1123,7 +1139,7 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
     keepOpen(true);
     openCard(true);
     if (!phone()) gsap.from(card, { opacity: 0, y: 14, duration: 0.45, ease: 'expo.out' }); // (phone: it slides up, assistant.css)
-    if (!log.children.length) { bubble('bot', greeting); chips(SUGGEST); }
+    if (!log.children.length) { bubble('bot', greeting); restoreChips(); }
     log.scrollTop = log.scrollHeight;
     if (focus) textBox()?.focus({ preventScroll: true });
   }
@@ -1312,6 +1328,7 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
       log.replaceChildren(...state.log.map((m: Line) => savedLine(m)));
       if (Date.now() - c.updated > 30 * 60_000) divider(`${tc('Continued')} · ${when(Date.now())}`);
       chips([]);
+      restoreChips();
       keepOpen(true);
     }
     showHistory(false);

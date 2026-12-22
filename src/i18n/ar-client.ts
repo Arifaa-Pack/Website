@@ -5,6 +5,7 @@ import type { Dict } from './translate';
 
 export const arClient: Dict = {
   "Aluminium containers": "حاويات الألمنيوم",
+  "Containers": "حاويات",
   "aluminium containers": "حاويات ألمنيوم",
   "Microwave tubs": "علب المايكرويف",
   "microwave containers": "حاويات مايكرويف",

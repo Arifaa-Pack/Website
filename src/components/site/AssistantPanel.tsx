@@ -5,6 +5,7 @@
 */
 import { t } from '@/i18n';
 import { cmsSite } from '@/lib/content';
+import { ArifaWord } from './LogoMark';
 // (plain ES5, runs while the page is still being read: no React, no modules)
 const EARLY_RESTORE = `try{(function(){
 if(!window.matchMedia('(min-width: 721px)').matches)return;
@@ -39,7 +40,8 @@ export function AssistantPanel() {
           <span className="assist__badge" data-assist-badge="" aria-hidden="true" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: '' }}></span>
           <div className="assist__id">
             <p className="assist__name">
-              {t("Arifa")}{' '}<span className="mono">{t("Preview")}</span>
+              <ArifaWord />
+              <span className="assist__name-text">{t("Arifa")}</span>{' '}<span className="mono">{t("Preview")}</span>
             </p>
             <p className="assist__sub mono" aria-hidden="true">
               {/* her state, as a pill: Online / Offline, and Thinking, Listening, Speaking while she works (assistant.css) */}
