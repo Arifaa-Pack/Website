@@ -120,7 +120,7 @@ function takeContinueToken(): string | null {
 }
 export const hasContinueLink = () => !!continueParam();
 
-// ── Cloudflare Turnstile: an invisible widget, run once per token we need ──
+// ── Cloudflare Turnstile: a widget kept out of sight, run once per token we need ──
 let turnstileReady: Promise<any> | null = null;
 function loadTurnstile() {
   if (!SITE_KEY) return Promise.resolve(null);
@@ -143,17 +143,36 @@ async function turnstileToken(): Promise<string> {
   if (!box) {
     box = document.createElement('div');
     box.id = 'arifa-turnstile';
-    box.style.cssText = 'position:fixed;left:-9999px;bottom:0;'; // invisible mode: nothing to see
     document.body.appendChild(box);
   }
+  // out of sight, unless Cloudflare asks the visitor to tick the box: then it shows at the foot of the screen
+  const showBox = (on: boolean) => {
+    box.style.cssText = on
+      ? 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483000;'
+      : 'position:fixed;left:-9999px;bottom:0;';
+  };
+  showBox(false);
   return new Promise((resolve, reject) => {
     const opts = {
       sitekey: SITE_KEY,
-      size: 'invisible',
+      // WEB-07 (E2E_TEST_REPORT §4; re-applied 22 Dec): no `size: 'invisible'`. Cloudflare refuses it
+      // ("expected compact, flexible or normal"), the widget errors, no session starts, and every first
+      // message fell back to "I'm not available right now" with the tag on Offline. Invisible is the
+      // widget's mode, chosen in the Cloudflare dashboard (Turnstile > the widget > Widget Mode: Invisible);
+      // `interaction-only` keeps a Managed widget hidden too, and shows it only when the visitor must tick it.
+      appearance: 'interaction-only',
       execution: 'execute',
-      callback: (token: string) => resolve(token),
-      'error-callback': () => reject(new ApiError(403, 'turnstile_failed')),
-      'expired-callback': () => reject(new ApiError(403, 'turnstile_expired')),
+      callback: (token: string) => { showBox(false); resolve(token); },
+      'before-interactive-callback': () => showBox(true),
+      'after-interactive-callback': () => showBox(false),
+      'error-callback': (code?: string) => {
+        showBox(false);
+        // (a site key whose widget doesn't list this hostname fails here too: add localhost / the preview
+        // domain to the widget's hostnames in Cloudflare, or leave the key empty against a local backend)
+        console.warn('[Arifa] Turnstile check failed', code || '', `on ${location.hostname}`);
+        reject(new ApiError(403, 'turnstile_failed'));
+      },
+      'expired-callback': () => { showBox(false); reject(new ApiError(403, 'turnstile_expired')); },
     };
     try {
       if (widgetId) ts.remove(widgetId);
@@ -191,15 +210,22 @@ async function renewSession(old: Session, voiceConsent: boolean): Promise<Sessio
   }
 }
 export const currentSession = () => load();
+/** the session as stored (even past its expiry), for the chat history to keep with a conversation */
+export const storedSession = (): Session | null => {
+  try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; }
+};
+/** carry on on this session (a conversation opened again from the history), or none (a new chat): the next
+ *  message renews it if the backend still can (up to 24 h past its expiry), else starts a new one */
+export const switchSession = (s: unknown) => store(s && typeof s === 'object' && 'session_id' in s ? (s as Session) : null);
 
-async function call<T>(path: string, body: unknown, token?: string): Promise<T> {
+async function call<T>(path: string, body: unknown, token?: string, waitMs = 20_000): Promise<T> {
   let r: Response;
   try {
     r = await fetch(`${BASE}${path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify(body ?? {}),
-      signal: AbortSignal.timeout(20_000), // (a backend that never answers mustn't leave the assistant waiting)
+      signal: AbortSignal.timeout(waitMs), // (a backend that never answers mustn't leave the assistant waiting)
     });
   } catch {
     throw new ApiError(0, 'network', 'The Arifa API could not be reached.');
@@ -218,7 +244,7 @@ export async function startSession({ voiceConsent = false, language, continueTok
     country_code: null,
     visitor_key: visitorKey(), // #182: a browser seen before is a returning visitor (no greeting)
     continue_token: continueToken, // #299: the chat continues as that buyer, on their deal
-  });
+  }, undefined, 30_000); // (a backend just starting up can take a while over its first session)
   const s = { ...out, voice_consent: voiceConsent };
   store(s);
   return s;
@@ -237,16 +263,40 @@ export async function ensureSession(opts: { voiceConsent?: boolean; language?: s
 
 // a call that needs the session: a 401 (expired) or 403 (Turnstile / another session's token)
 // starts a fresh session and tries once more
+// 22 Dec: the first message after connecting fell back to "I'm not available right now" while the next ones
+// worked. Two causes, both before the backend has taken the message, so both are safe to try once more:
+//  · the first session start didn't get through: a backend just starting up (no answer in time, a 502/504),
+//    or the human check stumbling once → a short pause, then a fresh start
+//  · the session kept in this browser is one the backend doesn't know (left from another backend, the mock,
+//    or cleared on its side): 404 / 410, like an expired one (401 / 403) → renewed, else a new session
+// A message the backend may have taken (it answered, or stopped mid-answer) is never sent twice.
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const worthAnotherStart = (e: unknown) =>
+  !(e instanceof ApiError) || e.status === 0 || e.status === 403 || e.status === 408 || e.status === 502 || e.status === 504
+  || (e.status === 503 && !e.detail); // (a 503 with words for the visitor is the backend's answer: paused, the day's limit)
+// a new session, tried once more if the first try didn't get through
+async function startFresh(opts: { voiceConsent?: boolean; language?: string }, first?: () => Promise<Session>): Promise<Session> {
+  try {
+    return await (first ? first() : startSession(opts));
+  } catch (e) {
+    if (!worthAnotherStart(e)) throw e;
+    console.info('[Arifa] the session did not start, once more:', e instanceof ApiError ? `${e.status} ${e.reason || ''}` : e);
+    store(null);
+    await pause(1200);
+    return startSession(opts);
+  }
+}
 async function withSession<T>(fn: (s: Session) => Promise<T>, opts: { voiceConsent?: boolean; language?: string } = {}): Promise<T> {
-  const s = await ensureSession(opts);
+  const s = await startFresh(opts, () => ensureSession(opts));
   try {
     return await fn(s);
   } catch (e) {
-    if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
+    if (e instanceof ApiError && (e.status === 401 || e.status === 403 || e.status === 404 || e.status === 410)) {
+      console.info('[Arifa] the session was refused, a fresh one:', `${e.status} ${e.reason || ''}`);
       const renewed = await renewSession(s, !!opts.voiceConsent);
       if (renewed) return fn(renewed);
       store(null);
-      return fn(await startSession(opts));
+      return fn(await startFresh(opts));
     }
     throw e;
   }
