@@ -1,0 +1,16 @@
+node_modules
+.next
+out
+.git
+.github
+.env
+.env.*
+!.env.example
+*.log
+tsconfig.tsbuildinfo
+next-env.d.ts
+Dockerfile
+.dockerignore
+README.md
+AGENTS.md
+docs
