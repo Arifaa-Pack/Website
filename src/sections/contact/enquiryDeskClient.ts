@@ -1,4 +1,5 @@
 import gsap from 'gsap';
+import { themedSelect } from './labelSelect';
 import { env } from '@/lib/env';
 import { isArPage, tc } from '@/i18n/client';
 import { enquiry, describe } from '@/lib/enquiry';
@@ -259,6 +260,29 @@ export function initDesk({ lenis }: { lenis?: Lenis } = {}) {
   form.addEventListener('input', () => update());
   form.addEventListener('change', () => update());
 
+  // ── phones: the label is the form (LabelForm.tsx). Each box writes into the desk's own field, so
+  // the checks, the label's lines and the sending are the same; "Seal & send" sends the desk ──
+  const lf = label.querySelector<HTMLElement>('[data-label-form]');
+  const lfMsg = lf?.querySelector<HTMLElement>('[data-lf-msg]');
+  const labelMode = () => !!lf && lf.offsetParent !== null;
+  const lfPhone = (channel: string) => {
+    lf.querySelector<HTMLElement>('[data-to="email"]').hidden = channel !== 'Email';
+    lf.querySelector<HTMLElement>('[data-to="phone"]').hidden = channel === 'Email';
+  };
+  lf?.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-to]').forEach((el) => {
+    el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+      const k = el.dataset.to, v = el.value;
+      if (k === 'family') form.querySelectorAll<HTMLInputElement>('input[name="family"]').forEach((i) => { i.checked = i.dataset.id === v; });
+      else if (['size', 'often', 'region', 'channel'].includes(k)) form.querySelectorAll<HTMLInputElement>(`input[name="${k}"]`).forEach((i) => { i.checked = i.value === v; });
+      else if (field(k)) field(k).value = v;
+      if (k === 'channel') lfPhone(v);
+      if (lfMsg) lfMsg.textContent = '';
+      update();
+    });
+  });
+  lf?.querySelector<HTMLElement>('[data-lf-send]').addEventListener('click', () => form.requestSubmit());
+  lf?.querySelectorAll<HTMLSelectElement>('select[data-to]').forEach(themedSelect); // (the lists in the site's look)
+
   // ── one question at a time ──
   let at = 0;
   const stepIndex = (name) => steps.findIndex((s) => s.dataset.step === name);
@@ -267,7 +291,7 @@ export function initDesk({ lenis }: { lenis?: Lenis } = {}) {
     at = Math.max(0, Math.min(steps.length - 1, i));
     // phones: a new question starts at the top of the form, so nobody has to hunt for it
     const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 76;
-    if (focus && at !== was && window.innerWidth < 900 && Math.abs(form.getBoundingClientRect().top - (navH + 8)) > 24) {
+    if (focus && !labelMode() && at !== was && window.innerWidth < 900 && Math.abs(form.getBoundingClientRect().top - (navH + 8)) > 24) {
       lenis?.scrollTo(form, { offset: -(navH + 8), duration: 0.8 });
     }
     const cur = steps[at];
@@ -284,7 +308,7 @@ export function initDesk({ lenis }: { lenis?: Lenis } = {}) {
     hint.hidden = end;
     label.querySelectorAll<HTMLElement>('[data-goto]').forEach((r) => r.classList.toggle('is-current', r.dataset.goto === cur.dataset.step));
     msg.textContent = '';
-    if (focus) {
+    if (focus && !labelMode()) {
       const target = cur.matches('[data-step="who"], [data-step="reply"]')
         ? cur.querySelector<HTMLInputElement>('.dfield input')
         : cur.querySelector<HTMLElement>('legend');
@@ -312,6 +336,7 @@ export function initDesk({ lenis }: { lenis?: Lenis } = {}) {
   }
   function nudge(text) {
     msg.textContent = text;
+    if (lfMsg) lfMsg.textContent = text; // (phones: under the label form)
     if (!env.reduced) gsap.fromTo(steps[at], { x: -8 }, { x: 0, duration: 0.5, ease: 'elastic.out(1, 0.35)' });
   }
   function goNext() {
@@ -478,6 +503,8 @@ export function initDesk({ lenis }: { lenis?: Lenis } = {}) {
   done.querySelector<HTMLElement>('[data-copy-enquiry]').addEventListener('click', () => copy(lastText, done.querySelector<HTMLElement>('[data-done-msg]')));
   done.querySelector<HTMLElement>('[data-restart]').addEventListener('click', () => {
     form.reset();
+    lf?.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-to]').forEach((el) => { el.value = el.dataset.to === 'channel' ? 'Email' : ''; el.dispatchEvent(new Event('lsel:sync')); });
+    if (lf) lfPhone('Email');
     picked = [];
     renderPicked();
     ref = newRef(true);

@@ -176,7 +176,7 @@ html.no-js .desk__step + .desk__step { margin-top: 60px; }
 .desk__done-actions .link { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; }
 
 /* ── the carton label ── */
-.ct-label { position: sticky; top: calc(var(--nav-h) + 24px); align-self: start; margin-top: 8px; transform: rotate(-1.4deg); }
+.ct-label { position: sticky; top: calc(var(--nav-h) + 24px); align-self: start; margin-top: 8px; } /* (straight, not tilted) */
 .label {
   position: relative; overflow: hidden; padding: 24px 24px 18px; border-radius: 6px; font-family: var(--f-mono); color: #111111;
   background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.014) 0 1px, transparent 1px 3px), #fbfaf6;
@@ -333,7 +333,7 @@ html.no-js .desk__step + .desk__step { margin-top: 60px; }
   .ct-desk:not(.is-review) .ct-label { display: none; }
   .ct-desk { padding-top: calc(var(--nav-h) + 30px); }
   .ct-desk__grid { grid-template-columns: minmax(0, 1fr); }
-  .ct-label { position: relative; top: 0; max-width: 520px; transform: rotate(-1deg); }
+  .ct-label { position: relative; top: 0; max-width: 520px; }
   .desk__pair { grid-template-columns: minmax(0, 1fr); }
   .desk__cards--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .desk__cards--3 .dcard span { min-height: 86px; padding: 12px; }

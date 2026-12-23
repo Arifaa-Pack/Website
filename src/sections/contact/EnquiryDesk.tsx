@@ -2,6 +2,7 @@
   00 · the enquiry desk: six quick answers, written up live as a carton label (src/sections/contact/enquiryDesk.ts)
 */
 import { FamilyPicks } from './FamilyPicks';
+import { LabelForm } from './LabelForm';
 import { t } from '@/i18n';
 import { company } from '@/data/site';
 import { CmsText } from '@/components/site/CmsText';
@@ -411,6 +412,7 @@ export function EnquiryDesk() {
                 {t("Ajman · United Arab Emirates")}
               </p>
             </div>
+            <LabelForm />
             <button type="button" className="label__row" data-goto="who">
               <span className="label__k">{t("From")}</span>
               <span className="label__v" data-v="from">

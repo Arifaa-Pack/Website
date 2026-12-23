@@ -27,7 +27,9 @@ export function CatalogueCta() {
             </span>
           </a>
           <a className="link mono" href={`tel:${phone.packaging.tel}`}>
-            {t("Packaging division · {phone}", { phone: phone.packaging.label })}
+            {/* phone: the number alone, so it sits beside the button (mobile.css) */}
+            <span className="cat-cta__tel-k">{t("Packaging division")} · </span>
+            <span dir="ltr">{phone.packaging.label}</span>
           </a>
         </div>
       </div>

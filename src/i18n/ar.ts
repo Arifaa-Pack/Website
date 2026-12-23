@@ -671,5 +671,6 @@ export const ar: Dict = {
   "Send": "إرسال",
   "Arifa assistant": "مساعدة عارفة",
   "Your past conversations": "محادثاتك السابقة",
-  "History": "السجل"
+  "History": "السجل",
+  "Choose a product family": "اختر عائلة المنتجات"
 };

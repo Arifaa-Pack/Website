@@ -105,8 +105,10 @@ export function ProductDetail({ p }: { p: Product }) {
                 <p className="mono pd__pack-k">{p.pack ? t('Also in the Arifa self range') : t('Trade carton')}</p>
                 {(p.pack ? [p.pack] : p.trade!).map((o) => (
                   <a key={o.id} className="pd__pack-link" href={o.url}>
-                    <span className="mono">{o.code}</span>
-                    <span>{o.ref} {o.name} · {o.qty}</span>
+                    {/* phone: just "Self range · 10 pcs × 100 pkt →" (mobile.css) */}
+                    <span className="mono pd__pack-tag">{p.pack ? t('Self range') : t('Trade carton')}</span>
+                    <span className="mono pd__pack-code">{o.code}</span>
+                    <span><span className="pd__pack-name">{o.ref} {o.name} · </span>{o.qty}</span>
                     <span aria-hidden="true">{fwd}</span>
                   </a>
                 ))}

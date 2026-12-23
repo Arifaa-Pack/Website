@@ -16,7 +16,7 @@ export function Chairman() {
     <section className="ab-ceo" id="chairman" data-theme="dark" aria-labelledby="chairman-quote">
       <div className="wrap ab-ceo__inner">
         {/* one card: the words on a dark grey panel, the portrait filling the other side top to bottom */}
-        <article className="ab-ceo__card ab-ticks">
+        <article className="ab-ceo__card">
           <div className="ab-ceo__panel">
             <p className="eyebrow">
               <CmsText section="chairman" field="eyebrow">{t("From the President / CEO")}</CmsText>

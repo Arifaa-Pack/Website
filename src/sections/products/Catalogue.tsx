@@ -30,6 +30,12 @@ export function Catalogue() {
               /
             </kbd>
           </label>
+          {/* phone: the families as one button ("All 55 ⌄") that drops a list down (catalogueClient.ts), in place of a row to swipe */}
+          <button className="cat-fam" type="button" data-cat-fam="" aria-expanded="false" aria-controls="families">
+            <span className="cat-fam__v" data-cat-fam-label="">{t("All")}</span>
+            <sup className="cat-fam__n" data-cat-fam-n="">{stats.products}</sup>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </button>
           <div className="cat-chips" id="families" role="toolbar" aria-label={t("Filter by family")} data-cat-chips="">
             <span className="cat-chips__pill" data-chip-pill="" aria-hidden="true"></span>
             <CategoryChips />

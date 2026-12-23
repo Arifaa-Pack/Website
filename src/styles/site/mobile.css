@@ -171,6 +171,164 @@
   /* (the button rises above the chat bar when it shows, assistant.css; the pause rises with it) */
   :root:root.has-abar .hero.has-dots .hero__dock { bottom: calc(28px + var(--abar)); }
 }
+/* products page, phone: the families are one button ("All 55 ⌄") that drops a two-column list down,
+   in place of a row to swipe sideways; the count line under it shows only for a search (the button has the count) */
+.cat-fam { display: none; }
+@media (max-width: 720px) {
+  :root:root .cat-bar__inner { position: relative; }
+  :root:root .cat-fam {
+    grid-area: 2 / 1 / auto / -1; display: flex; align-items: center; gap: 8px; width: 100%; height: 44px; padding: 0 14px 0 16px;
+    border: 1px solid var(--rule-paper); border-radius: 999px; background: #fff; color: var(--on-paper); text-align: start;
+    -webkit-tap-highlight-color: transparent;
+  }
+  :root:root .cat-fam__v { font-size: 0.95rem; font-weight: 500; }
+  :root:root .cat-fam__n { font-family: var(--f-mono); font-size: 0.62rem; vertical-align: 0.5em; color: var(--on-paper-mute); }
+  :root:root .cat-fam svg { width: 18px; height: 18px; margin-inline-start: auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.3s var(--ease); }
+  :root:root .cat-bar.is-fam-open .cat-fam { border-color: var(--leaf); }
+  :root:root .cat-bar.is-fam-open .cat-fam svg { transform: rotate(180deg); }
+  :root:root .cat-chips { display: none; }
+  :root:root .cat-bar.is-fam-open .cat-chips {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; position: absolute; z-index: 5;
+    left: var(--gutter); right: var(--gutter); top: calc(100% - 4px); padding: 6px; overflow: visible;
+    border-radius: 20px; background: #fff; border: 1px solid var(--rule-paper); box-shadow: 0 24px 40px -24px rgba(11, 14, 18, 0.45);
+    animation: cat-fam-in 0.28s var(--ease) both;
+  }
+  :root:root .cat-chips__pill { display: none; }
+  :root:root .cat-chips .cat-chip { display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 14px; border-radius: 14px; font-size: 0.9rem; color: var(--on-paper); }
+  :root:root .cat-chips .cat-chip.is-active { background: var(--leaf-hi); }
+  :root:root .cat-chips .cat-chip sup { vertical-align: baseline; color: var(--on-paper-mute); }
+  :root:root .cat-chips .cat-chip.is-active sup { color: var(--ink); }
+  :root:root .cat-bar__status:not([data-q]) { display: none; }
+  :root:root .cat-bar__status .cat-reset { display: none; } /* (no "Clear filters" on phones: "All" is one tap away in the list) */
+
+}
+@keyframes cat-fam-in { from { opacity: 0; transform: translateY(-6px); } }
+
+/* product quick view, phone: Close is a round ✕ on the photo's top corner (top left; top right in Arabic),
+   so the row under the photo keeps only the family and the arrows. It sits on the panel, so it stays put
+   while the details scroll. (The words stay in the button for screen readers.) */
+@media (max-width: 720px) {
+  :root:root .qv__close {
+    position: absolute; z-index: 3; top: calc(12px + env(safe-area-inset-top, 0px)); inset-inline-start: 12px; margin: 0;
+    width: 40px; height: 40px; padding: 0; font-size: 0; border: 0; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92); color: var(--ink); box-shadow: 0 6px 16px -8px rgba(11, 14, 18, 0.5);
+    -webkit-tap-highlight-color: transparent;
+  }
+  :root:root .qv__close::before, :root:root .qv__close::after {
+    content: ''; position: absolute; left: 50%; top: 50%; width: 15px; height: 1.6px; margin: -0.8px 0 0 -7.5px;
+    border-radius: 2px; background: currentColor; rotate: 45deg;
+  }
+  :root:root .qv__close::after { rotate: -45deg; }
+  :root:root .qv__close:active { background: var(--leaf-hi); }
+  html[lang='ar'] .qv .qv__close.mono.mono { zoom: 1; } /* (the Arabic pages enlarge mono labels; this one is an icon) */
+  /* no family label over the number (the Family row below says it), and no "Product" row (the number and
+     name above say it): the first row of the list is always Product (quickViewClient.ts) */
+  :root:root .qv__family { display: none; }
+  :root:root .qv__top { justify-content: flex-end; }
+  :root:root .qv__spec > div:first-child { display: none; }
+  :root:root .qv__note { display: none; } /* (and no lead-times note under the buttons) */
+  /* the button and "View full details" side by side on one line (Arabic set them on two: its mono labels are
+     drawn larger, so here the link keeps the usual size) */
+  :root:root .qv__actions { flex-wrap: nowrap; gap: 16px; justify-content: space-between; }
+  :root:root .qv__actions > * { flex: none; }
+  @media (max-width: 380px) {
+    :root:root .qv__actions { gap: 10px; }
+    :root:root .qv__actions .btn { padding-inline: 20px; }
+    :root:root .qv__actions .link { letter-spacing: 0.02em; font-size: 0.66rem; }
+  }
+  html[lang='ar'] .qv .qv__actions .link.mono.mono { zoom: 1; font-size: 0.8rem; }
+}
+
+/* product page, phone: "Add to enquiry list" and "Request a quote" side by side, sharing the row; and the
+   "More in this family" cards show the number and the name only (no code and pack line) */
+@media (max-width: 720px) {
+  :root:root .pd__actions { flex-wrap: nowrap; gap: 8px; }
+  :root:root .pd__actions > .btn { flex: 1 1 0; min-width: 0; justify-content: center; gap: 6px; padding-inline: 10px; font-size: 0.86rem; }
+  :root:root .pd__actions > .btn .btn__icon { display: none; }
+  :root:root .pd-card__spec { display: none; }
+  :root:root .pd-card__name { min-width: 0; font-size: 0.8rem; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* (the name on one line) */
+  :root:root .pd__family { display: none; } /* (no family label over the number: the breadcrumb and the Family row say it) */
+  /* the self-range (or trade carton) version, short: "Self range · 10 pcs × 100 pkt →" on one line, no heading */
+  :root:root .pd__pack-k, :root:root .pd__pack-code, :root:root .pd__pack-name { display: none; }
+  :root:root .pd__pack-link { flex-wrap: nowrap; gap: 10px; min-height: 46px; padding: 10px 14px; }
+}
+
+/* (desktop keeps the long version: the heading, the code and the full name) */
+.pd__pack-tag { display: none; }
+@media (max-width: 720px) { :root:root .pd__pack-tag { display: inline; } }
+
+/* phone, every page: the button and the link beside it ("Request a quote" + "Explore the range →", and the
+   products page's "Request a quote" + phone number) on one line; the button drops its arrow to make room */
+@media (max-width: 720px) {
+  :root:root :is(.ab-visit__cta, .q-next__links, .cl-next__links) { flex-wrap: nowrap; gap: 16px; }
+  :root:root .cat-cta__actions { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 16px; }
+  :root:root .cat-cta__actions > p { grid-column: 1 / -1; }
+  :root:root .cat-cta__tel-k { display: none; }
+  :root:root :is(.ab-visit__cta, .q-next__links, .cl-next__links, .cat-cta__actions) > .btn { flex: none; padding-inline: 20px; }
+  :root:root :is(.ab-visit__cta, .q-next__links, .cl-next__links, .cat-cta__actions) > .btn .btn__icon { display: none; }
+  :root:root :is(.ab-visit__cta, .q-next__links, .cl-next__links, .cat-cta__actions) > .link { min-width: 0; white-space: nowrap; }
+}
+
+/* contact, phone: the label is the form (LabelForm.tsx). The questions one at a time (and their Next) step
+   aside; each line of the label is a box to type in or a list to pick from, with "Seal & send" under it.
+   Once sealed, the label shows the written-up lines as before. Bigger screens: unchanged */
+.label__form { display: none; }
+@media (max-width: 720px) {
+  :root:root .ct-desk .desk { display: none; }
+  :root:root .ct-desk__head .eyebrow, :root:root .ct-lede { display: none; } /* (the heading alone: "Tell us what to pack.", then the label) */
+  :root:root .ct-desk:not(.is-review) .ct-label { display: block; }
+  :root:root .ct-desk__main { margin-bottom: 8px; }
+  :root:root .label:not(.is-sealed) .label__form { display: grid; }
+  :root:root .label:not(.is-sealed) > .label__row, :root:root .label:not(.is-sealed) > .label__grid, :root:root .ct-label__note { display: none; }
+  :root:root .lf__row { display: grid; gap: 6px; padding: 12px 0; border-bottom: 1px dashed rgba(11, 10, 9, 0.22); }
+  :root:root .lf__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
+  :root:root .lf__pair { display: grid; gap: 6px; }
+  /* boxes and lists in the site's look: white fields with soft rounded corners, the site's sans for what is
+     typed, the leaf green for focus and for the chosen option (labelSelect.ts draws the lists) */
+  :root:root .lf__in, :root:root .lsel__btn {
+    width: 100%; min-width: 0; height: 46px; padding: 0 14px; border: 1px solid rgba(17, 17, 17, 0.14); border-radius: 12px;
+    background: #ffffff; color: #111111; font-family: var(--f-sans); font-size: 16px; /* (16px: iOS doesn't zoom in) */
+    text-align: start; box-shadow: 0 1px 0 rgba(17, 17, 17, 0.04); transition: border-color 0.25s, box-shadow 0.25s;
+  }
+  :root:root .lf__in[hidden] { display: none; }
+  :root:root .lf__in::placeholder { color: #9d998f; }
+  :root:root .lf__in:focus, :root:root .lsel__btn:focus-visible, :root:root .lsel.is-open .lsel__btn {
+    outline: none; border-color: var(--leaf); box-shadow: 0 0 0 3px rgba(140, 194, 30, 0.22);
+  }
+  :root:root .lsel { position: relative; min-width: 0; }
+  :root:root .lsel__btn { display: flex; align-items: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding-inline-end: 38px; cursor: pointer; }
+  :root:root .lsel__btn.is-empty { color: #9d998f; }
+  :root:root .lsel__btn::after {
+    content: ''; position: absolute; inset-inline-end: 14px; top: 23px; width: 8px; height: 8px; margin-top: -6px;
+    border: solid #6d6a64; border-width: 0 1.6px 1.6px 0; rotate: 45deg; transition: rotate 0.25s, margin 0.25s;
+  }
+  :root:root .lsel.is-open .lsel__btn::after { rotate: 225deg; margin-top: -2px; border-color: var(--leaf-ink); }
+  :root:root .lsel__list {
+    margin: 6px 0 0; padding: 5px; list-style: none; border-radius: 14px; background: #ffffff;
+    border: 1px solid rgba(17, 17, 17, 0.1); box-shadow: 0 18px 30px -18px rgba(11, 10, 9, 0.35);
+    animation: lsel-in 0.22s var(--ease) both;
+  }
+  :root:root .lsel__list[hidden] { display: none; }
+  :root:root .lsel__list [role="option"] {
+    position: relative; display: flex; align-items: center; min-height: 44px; padding: 8px 36px 8px 12px; padding-inline: 12px 36px;
+    border-radius: 10px; font-family: var(--f-sans); font-size: 0.95rem; line-height: 1.3; color: #111111; cursor: pointer; outline: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  :root:root .lsel__list [role="option"]:hover, :root:root .lsel__list [role="option"]:focus-visible { background: rgba(140, 194, 30, 0.14); }
+  :root:root .lsel__list [aria-selected="true"] { background: var(--leaf-hi); font-weight: 500; }
+  :root:root .lsel__list [aria-selected="true"]::after {
+    content: ''; position: absolute; inset-inline-end: 15px; top: 50%; width: 5px; height: 10px; margin-top: -7px;
+    border: solid #111111; border-width: 0 2px 2px 0; rotate: 45deg;
+  }
+  :root:root .lf__msg { min-height: 1.2em; margin: 10px 0 0; font-size: 0.72rem; color: #b4442f; }
+  :root:root .lf__msg:empty { display: none; }
+  :root:root .lf__send { justify-content: center; width: 100%; margin: 16px 0 6px; font-family: var(--f-sans); } /* (the site's button, not the label's typewriter) */
+}
+@keyframes lsel-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (max-width: 720px) {
+  :root:root .label__stamp, :root:root .label__tape { pointer-events: none; } /* (the unseen stamp lies over the boxes: taps go through it) */
+}
+
 /* short phones: the paragraph steps aside so the product keeps its size */
 @media (max-width: 720px) and (max-height: 700px) {
   :root:root .hero.has-dots .hero__sub { display: none; }

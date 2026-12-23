@@ -34,6 +34,8 @@ export function initCatalogue({ data, lenis, qv, tray }: { data: ClientCatalogue
   const selfBtn = document.querySelector<HTMLElement>('[data-cat-self]');
   // counts that change with the switch: each family header's and each chip's
   const counted = [...document.querySelectorAll<HTMLElement>('.fhead__count[data-n], .cat-chip sup[data-n]')];
+  const famBtn = document.querySelector<HTMLElement>('[data-cat-fam]');
+  const statusEl = document.querySelector<HTMLElement>('.cat-bar__status');
   const empty = document.querySelector<HTMLElement>('[data-cat-empty]');
   const emptyQ = document.querySelector<HTMLElement>('[data-cat-empty-q]');
   const byId = new Map(data.products.map((p) => [p.id, p]));
@@ -85,6 +87,11 @@ export function initCatalogue({ data, lenis, qv, tray }: { data: ClientCatalogue
       c.classList.toggle('is-active', on);
       c.setAttribute('aria-pressed', String(on));
     });
+    // phone: the family button says which family is showing, and how many
+    if (famBtn) {
+      famBtn.querySelector('[data-cat-fam-label]').textContent = active.childNodes[0]?.textContent || '';
+      famBtn.querySelector('[data-cat-fam-n]').textContent = active.querySelector('sup')?.textContent || '';
+    }
     const to = { x: active.offsetLeft, width: active.offsetWidth };
     animate ? gsap.to(pill, { ...to, duration: 0.7, ease: 'expo.out' }) : gsap.set(pill, to);
     // keep the active chip in view inside the scrollable row
@@ -171,6 +178,7 @@ export function initCatalogue({ data, lenis, qv, tray }: { data: ClientCatalogue
       el.querySelector('span').textContent = tc(v === '1' ? 'product' : 'products');
     });
     resets[0].hidden = !filtered;
+    statusEl?.toggleAttribute('data-q', !!state.q); // (phone: the count line shows only for a search; the family button has the count)
     empty.hidden = n > 0;
     emptyQ.textContent = state.q || families.get(state.family)?.name || '';
 
@@ -184,7 +192,13 @@ export function initCatalogue({ data, lenis, qv, tray }: { data: ClientCatalogue
   }
 
   // ── controls ──
+  // phone: the family button opens the list; a pick, a tap outside or Escape closes it
+  const famOpen = (on: boolean) => { bar.classList.toggle('is-fam-open', on); famBtn?.setAttribute('aria-expanded', String(on)); };
+  famBtn?.addEventListener('click', () => famOpen(!bar.classList.contains('is-fam-open')));
+  document.addEventListener('click', (e) => { if (bar.classList.contains('is-fam-open') && !(e.target as Element).closest('[data-cat-fam], [data-cat-chips]')) famOpen(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && bar.classList.contains('is-fam-open')) { famOpen(false); famBtn?.focus(); } });
   chips.forEach((c) => c.addEventListener('click', () => {
+    famOpen(false);
     if (state.family === c.dataset.family) return;
     state.family = c.dataset.family;
     apply({ scrollToTop: true });
@@ -254,6 +268,8 @@ export function initCatalogue({ data, lenis, qv, tray }: { data: ClientCatalogue
       // ctrl / cmd / shift / middle click: let the link open the product's own page in a new tab
       const me = e as MouseEvent;
       if (me.ctrlKey || me.metaKey || me.shiftKey || me.altKey || me.button > 0) return;
+      // phone: no quick view, the link opens the product's own page
+      if (window.matchMedia('(max-width: 720px)').matches) return;
       e.preventDefault();
       qv.open(p.id, card.querySelector<HTMLImageElement>('.pcard__media img'));
     }

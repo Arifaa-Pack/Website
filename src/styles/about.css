@@ -197,7 +197,9 @@
 .ab-person:hover .ab-person__img img { filter: none; transform: scale(1.06); }
 .ab-person h3 { margin-top: 18px; font-size: clamp(1.1rem, calc(1.4 * var(--vw)), 1.4rem); font-weight: 450; letter-spacing: -0.02em; }
 .ab-person > .mono { margin-top: 6px; font-size: 0.6rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--leaf-ink); } /* the deep leaf green: the bright one is too faint to read on paper */
-.ab-person blockquote { margin-top: 16px; padding-left: 14px; border-left: 2px solid var(--leaf-hi); font-size: 0.95rem; line-height: 1.55; color: var(--on-paper-mute); }
+/* the director's words: lined up with the name and the photo's edge (a blockquote's own 40px side margin was
+   pushing it inwards), the bar on the reading side in either language */
+.ab-person blockquote { margin: 18px 0 0; padding: 2px 0 2px 16px; padding-inline: 16px 0; border-left: 0; border-inline-start: 2px solid var(--leaf-hi); font-size: 0.95rem; line-height: 1.6; color: var(--on-paper-mute); text-wrap: pretty; }
 
 /* ── what we do ── */
 .ab-do { background: #0b0a09; color: var(--on-ink); padding: clamp(100px, 16vh, 180px) 0; }

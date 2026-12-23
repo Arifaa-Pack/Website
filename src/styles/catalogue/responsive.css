@@ -183,11 +183,12 @@
     font-size: .62rem;
   }
 
+  /* inside the photo's corner, the same gap from its top and its side (the photo is inset 8px in the card) */
   .pcard__add {
-    width: 34px;
-    height: 34px;
-    top: 8px;
-    right: 8px;
+    width: 30px;
+    height: 30px;
+    top: 15px;
+    right: 15px;
   }
 
   .qv__panel {
