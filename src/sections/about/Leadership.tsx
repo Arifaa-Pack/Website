@@ -20,10 +20,13 @@ function people(): Person[] {
       quote: t("“The trend of businesses seamlessly merging across a wide range of industries will inevitably accelerate due to drastic changes brought on by rapid technological advancement such as artificial intelligence (AI) and the internet of things (IoT).”"),
     },
     {
-      name: t("Harun Sultanul Arifeen"), role: t("Director"), photo: '/images/team/director-2.jpg', alt: t("Mr. Harun Sultanul Arifeen"),
+      name: t("Harun Sulthanul Arifeen"), role: t("Director"), photo: '/images/team/director-2.jpg', alt: t("Mr. Harun Sulthanul Arifeen"),
       quote: t("“There is one philosophy that remains relevant to this day — innovation. And we at Arifa choose to adopt it with the vision that it would allow us to deliver the most advanced products and services to our customers while simultaneously focusing on sustainable growth.”"),
     },
-    { name: t("Hanif Sulthanul Arifeen"), role: t("Director"), photo: '/images/team/director-3.jpg', alt: t("Mr. Hanif Sulthanul Arifeen") },
+    {
+      name: t("Hanif Sulthanul Arifeen"), role: t("Director"), photo: '/images/team/director-3.jpg', alt: t("Mr. Hanif Sulthanul Arifeen"),
+      quote: t("“Good packaging goes unnoticed. It simply keeps its promise: it protects, it lasts, and it respects the planet it returns to. That quiet reliability is the philosophy we build Arifa on, in every product and every partnership.”"),
+    },
   ];
 }
 

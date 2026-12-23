@@ -128,7 +128,9 @@ export function initHero(lenis) {
     // (offsetTop/offsetHeight ignore the hero's scroll scaling and the intro's slide-ins)
     const text = sub && sub.offsetHeight ? sub : title;
     const top = heading && text ? heading.offsetTop + text.offsetTop + text.offsetHeight + 22 : h * 0.45;
-    const bottom = (dock?.offsetTop || h - 140) - 84;
+    // (the foot is the button when it sits lower than the row, as on phones, where the row of names is gone)
+    const ctaTop = heading && cta ? heading.offsetTop + cta.offsetTop : Infinity;
+    const bottom = Math.min(dock?.offsetTop || h - 140, ctaTop) - 96;
     const room = bottom - top;
     if (room < 60) return { x: 0, y: -h * 0.1, s: Math.min(w * 0.62, h * 0.32) }; // (no room at all: the old spot)
     const s = Math.min(w * 0.8, room * 0.98, h * 0.42);
@@ -316,6 +318,8 @@ export function initHero(lenis) {
       field.poseB.off.set(a.x, a.y, 0);
       placeCaption();
     };
+    // the button's foot moves when the phone's chat bar comes and goes (assistant.css, has-abar): measure again
+    if (heading && 'ResizeObserver' in window) new ResizeObserver(() => field?.onResize?.()).observe(heading);
     wire();
     if (visible) field.start();
     placeCaption();

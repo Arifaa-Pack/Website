@@ -1051,7 +1051,11 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
     if (liveVoice && needTap) { await liveVoice.resume(); return; }
     if (liveVoice) { const v = liveVoice; liveVoice = null; rememberCall(false); await v.stop(); setVoiceState('off'); return; }
     if (!orb) keepOpen(true); // (the orb talks in the corner: no text box to keep open)
-    if (!apiEnabled() || currentSession()?.voice_available === false) { rememberCall(false); setVoiceState('unavailable'); return; }
+    // "voice_available: false" only means no voice when the session was started for voice: a session the
+    // visitor began by typing comes back false too, and this tap is the consent (voiceRoom renews it with
+    // voice and asks; the backend's 422 text_only is the real "no voice")
+    const s = currentSession();
+    if (!apiEnabled() || (s?.voice_consent && s.voice_available === false)) { rememberCall(false); setVoiceState('unavailable'); return; }
     setVoiceState(rejoin ? 'rejoining' : 'connecting');
     try {
       brain.setVoiceConsent(true);

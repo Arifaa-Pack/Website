@@ -141,9 +141,9 @@ export function Services() {
           </li>
           <li className="person">
             <div className="person__img">
-              <img src="/images/team/director-2.jpg" alt={t("Mr. Harun Sultanul Arifeen")} loading="lazy" width={600} height={650} />
+              <img src="/images/team/director-2.jpg" alt={t("Mr. Harun Sulthanul Arifeen")} loading="lazy" width={600} height={650} />
             </div>
-            <h3>{t("Harun Sultanul Arifeen")}</h3>
+            <h3>{t("Harun Sulthanul Arifeen")}</h3>
             <p className="mono">{t("Director")}</p>
           </li>
           <li className="person">

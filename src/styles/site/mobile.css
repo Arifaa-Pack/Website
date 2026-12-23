@@ -7,7 +7,7 @@
   What it does, top to bottom:
     1. The header becomes a solid bar once you scroll (every screen size), so page text never shows
        through the logo, the links, the language button or Menu.
-    2. One rhythm between sections: 64px above and below on a phone (it was 90–180px), 80px on a small tablet.
+    2. One rhythm between sections: 52px above and below on a phone (it was 90–180px), 80px on a small tablet.
     3. Local fixes: the home hero fits a short phone screen, the footage pills in the home intro no longer
        sit on the next word, the Quality footage caption no longer runs into its timecode.
 */
@@ -31,7 +31,7 @@
   :root { --sec-y: 80px; }
 }
 @media (max-width: 720px) {
-  :root { --sec-y: 64px; }
+  :root { --sec-y: 52px; } /* (64 until 23 Dec: a little tighter between sections on phones) */
 }
 @media (max-width: 1024px) {
   /* home */
@@ -104,7 +104,8 @@
     top: calc(var(--nav-h) + 18px); bottom: 22px; left: var(--gutter); right: var(--gutter);
     max-width: none; transform: none; display: flex; flex-direction: column; align-items: flex-start;
   }
-  :root:root .hero.has-dots .hero__title { margin-top: 14px; font-size: clamp(2.05rem, calc(9.4 * var(--vw)), 2.8rem); line-height: 1.04; }
+  :root:root .hero__eyebrow { display: none; } /* (no "The Arifa collection" label on phones: the headline leads) */
+  :root:root .hero.has-dots .hero__title { margin-top: 0; font-size: clamp(2.05rem, calc(9.4 * var(--vw)), 2.8rem); line-height: 1.04; }
   :root:root .hero.has-dots .hero__sub { margin-top: 12px; max-width: 32ch; font-size: 0.9rem; line-height: 1.5; color: #9d978e; }
   :root:root .hero.has-dots .hero__cta { margin-top: auto; height: 50px; padding: 0 20px 0 24px; font-size: 0.95rem; }
   html[dir='rtl'] .hero.has-dots .hero__cta { align-self: flex-end; } /* (left in Arabic: the leaf is on the right) */
@@ -155,6 +156,20 @@
     transform: scaleX(var(--p, 0)); transform-origin: left;
   }
   html[dir='rtl'] .hero__label.is-active a::after { transform-origin: right; }
+}
+/* 23 Dec: on phones the hero ends with one button. The row of family names is gone (the dots still cycle
+   through the families above); the pause stays, a small round button on the same line as Explore the range. */
+@media (max-width: 720px) {
+  :root:root .hero.has-dots .hero__labels { display: none; }
+  :root:root .hero.has-dots .hero__dock { left: auto; right: var(--gutter); bottom: 28px; padding: 0; gap: 0; }
+  /* (and a little less air between the hero and The company) */
+  :root:root .intro { padding-top: 44px; }
+  /* the range's intro paragraph (and its See all link) stays on wider screens; on phones the heading is enough */
+  :root:root .range__sub { display: none; }
+  /* Walk the floor doesn't pin on phones (a swipe strip), so it needs no room for the nav over its top */
+  :root:root .floor--swipe .floor__pin { padding-top: var(--sec-y); }
+  /* (the button rises above the chat bar when it shows, assistant.css; the pause rises with it) */
+  :root:root.has-abar .hero.has-dots .hero__dock { bottom: calc(28px + var(--abar)); }
 }
 /* short phones: the paragraph steps aside so the product keeps its size */
 @media (max-width: 720px) and (max-height: 700px) {
