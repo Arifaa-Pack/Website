@@ -109,15 +109,8 @@ export function AssistantPanel() {
         </form>
         <p className="assist__voice mono" data-assist-voice="" aria-live="polite"></p>
       </section>
-      {/* the leaf: fixed in the bottom-right corner, tap it to open the chat; the chat's mic starts the voice orb (src/assistant/dock.ts) */}
+      {/* the leaf: fixed in the bottom-right corner, tap it to open the chat; the chat's mic starts a voice call in the chat (src/assistant/assistant.ts) */}
       <button className="assist-dock" type="button" data-assist-dock="" aria-label={t("Arifa assistant: tap to chat")} title={t("Tap to chat")} hidden suppressHydrationWarning>
-        {/* the voice orb: our greens swirling behind the leaf while she listens and speaks */}
-        <span className="assist-orb" aria-hidden="true">
-          <i></i>
-          <i></i>
-          <i></i>
-          <i></i>
-        </span>
         <span className="assist-dock__float">
           <span className="assist-dock__leaf" data-assist-leaf="" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: '' }}></span>
         </span>
@@ -130,12 +123,6 @@ export function AssistantPanel() {
             shows over the page, above the bar; the arrow opens the whole conversation */}
         <form className="assist-bar__form" data-assist-bar-form="" autoComplete="off">
           <span className="assist-bar__leaf" aria-hidden="true">
-            <span className="assist-orb">
-              <i></i>
-              <i></i>
-              <i></i>
-              <i></i>
-            </span>
             <span className="assist-bar__svg" data-assist-bar-leaf=""></span>
           </span>
           <span className="assist-bar__field">

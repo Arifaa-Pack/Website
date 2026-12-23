@@ -257,41 +257,6 @@ html[lang='ar'] .assist__type svg { transform: scaleX(-1); }
 .assist-dock:focus-visible { outline: 2px solid var(--leaf-hi); outline-offset: 8px; border-radius: 50%; }
 .assist-dock__float { position: relative; z-index: 1; }
 
-/* the orb: the same size as the leaf (a circle as tall as the leaf's box, 73 px; 59 px on a phone) */
-.assist-orb {
-  position: absolute; left: 50%; top: 0; z-index: 0; height: 100%; width: auto; aspect-ratio: 1; translate: -50% 0;
-  border-radius: 50%; overflow: hidden; pointer-events: none; isolation: isolate;
-  background: radial-gradient(circle at 50% 45%, rgba(24,30,26,0.55), rgba(8,11,9,0.86) 70%);
-  box-shadow: inset 0 0 0 1px rgba(200,238,98,0.18), 0 12px 26px -10px rgba(35,137,63,0.7), 0 0 calc(16px + var(--lvl, 0) * 26px) rgba(140,194,30,calc(0.25 + var(--lvl, 0) * 0.5));
-  opacity: 0; transform: scale(0.35);
-  transition: opacity 0.45s var(--ease), transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.assist-orb i {
-  position: absolute; left: 50%; top: 50%; width: 78%; height: 78%; margin: -39% 0 0 -39%; border-radius: 50%;
-  mix-blend-mode: screen; filter: blur(8px); transform-origin: 50% 50%;
-  animation: orb-swirl var(--d, 6s) linear infinite;
-}
-.assist-orb i:nth-child(1) { --d: 5.2s; background: radial-gradient(circle at 30% 30%, #c8ee62 0 38%, transparent 62%); }
-.assist-orb i:nth-child(2) { --d: 7.4s; animation-direction: reverse; background: radial-gradient(circle at 70% 35%, #8cc21e 0 40%, transparent 64%); }
-.assist-orb i:nth-child(3) { --d: 9s; background: radial-gradient(circle at 45% 75%, #23893f 0 44%, transparent 66%); }
-.assist-orb i:nth-child(4) { --d: 4.1s; animation-direction: reverse; width: 46%; height: 46%; margin: -23% 0 0 -23%; filter: blur(6px); background: radial-gradient(circle, rgba(244,241,236,0.85) 0 30%, transparent 70%); opacity: calc(0.25 + var(--lvl, 0) * 0.9); }
-@keyframes orb-swirl {
-  0% { transform: rotate(0deg) translateX(9%) scale(1); }
-  50% { transform: rotate(180deg) translateX(-7%) scale(1.12); }
-  100% { transform: rotate(360deg) translateX(9%) scale(1); }
-}
-.assist-dock.is-voice .assist-orb { opacity: 1; transform: scale(calc(1 + var(--lvl, 0) * 0.08)); transition: opacity 0.45s var(--ease), transform 0.12s linear; }
-/* the leaf rides the orb: still, lit, breathing with the voice (small enough to sit inside the circle) */
-.assist-dock.is-voice .assist-dock__float { animation: none; transform: scale(calc(0.62 + var(--lvl, 0) * 0.08)); transition: transform 0.12s linear; }
-.assist-dock.is-voice .assist-dock__leaf { filter: drop-shadow(0 0 10px rgba(200,238,98,0.55)); }
-.assist-dock.is-voice::after, .assist-dock.is-voice::before { opacity: 0; }
-/* each moment of the call has its own pace */
-.assist-dock.is-voice[data-voice="connecting"] .assist-orb, .assist-dock.is-voice[data-voice="rejoining"] .assist-orb { animation: orb-breathe 1.6s ease-in-out infinite; }
-.assist-dock.is-voice[data-voice="thinking"] .assist-orb i { animation-duration: calc(var(--d) * 0.45); }
-.assist-dock.is-voice[data-voice="speaking"] .assist-orb i { animation-duration: calc(var(--d) * 0.7); }
-.assist-dock.is-voice[data-voice="tap"] .assist-orb { animation: orb-breathe 1.2s ease-in-out infinite; }
-@keyframes orb-breathe { 50% { transform: scale(0.9); opacity: 0.75; } }
-
 /* what she hears and says, beside the leaf */
 .assist-cap {
   position: fixed; z-index: 93; left: 0; bottom: 0; width: max-content; max-width: min(290px, calc(100vw - 24px));
@@ -320,7 +285,7 @@ html[lang='ar'] .assist__type svg { transform: scaleX(-1); }
 .assist.is-free { border-radius: 18px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .assist-orb i, .assist-cap::before, .assist-dock.is-voice .assist-orb { animation: none !important; }
+  .assist-cap::before { animation: none !important; }
 }
 
 /* her note, over the page beside what she is showing (assistant.ts pointAt / placeCap) */
@@ -409,14 +374,8 @@ html[lang='ar'] .assist__type svg { transform: scaleX(-1); }
   .assist-bar__btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .assist-bar__mic[aria-pressed="true"] { background: linear-gradient(135deg, #c8ee62, #8cc21e 45%, #4f9a26); border-color: transparent; color: #0c1407; }
 
-  /* voice on: the orb swirls round the bar's leaf, and the bar says what she's doing */
-  .assist-bar .assist-orb i { filter: blur(4px); }
-  .assist-bar .assist-orb i:nth-child(4) { filter: blur(3px); }
-  .assist-bar.is-voice .assist-orb { opacity: 1; transform: scale(calc(1 + var(--lvl, 0) * 0.1)); transition: opacity 0.45s var(--ease), transform 0.12s linear; }
-  .assist-bar.is-voice .assist-bar__svg { transform: scale(calc(0.62 + var(--lvl, 0) * 0.08)); filter: drop-shadow(0 0 6px rgba(200,238,98,0.55)); }
-  .assist-bar.is-voice[data-voice="connecting"] .assist-orb, .assist-bar.is-voice[data-voice="rejoining"] .assist-orb, .assist-bar.is-voice[data-voice="tap"] .assist-orb { animation: orb-breathe 1.4s ease-in-out infinite; }
-  .assist-bar.is-voice[data-voice="speaking"] .assist-orb i { animation-duration: calc(var(--d) * 0.7); }
-  .assist-bar.is-voice[data-voice="thinking"] .assist-orb i { animation-duration: calc(var(--d) * 0.45); }
+  /* voice on: the bar's leaf glows with her voice, and the bar says what she's doing */
+  .assist-bar.is-voice .assist-bar__svg { transform: scale(calc(1 + var(--lvl, 0) * 0.08)); filter: drop-shadow(0 0 6px rgba(200,238,98,0.55)); }
   .assist-bar.is-voice .assist-bar__input, .assist-bar.is-voice .assist-bar__done, .assist-bar.is-voice .assist-bar__send { display: none !important; }
   .assist-bar.is-voice .assist-bar__live { display: block; color: var(--leaf-hi); font-family: var(--f-mono, monospace); font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; }
 
@@ -487,7 +446,6 @@ html[lang='ar'] .assist__type svg { transform: scaleX(-1); }
 }
 @media (max-width: 720px) and (prefers-reduced-motion: reduce) {
   .assist, .assist-bar { transition: none !important; }
-  .assist-bar .assist-orb { animation: none !important; }
 }
 
 /* ─── expanded: the card opens into its own chat window (assistant.ts setExpanded) ────────────────────
