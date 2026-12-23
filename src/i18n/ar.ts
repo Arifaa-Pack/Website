@@ -672,5 +672,7 @@ export const ar: Dict = {
   "Arifa assistant": "مساعدة عارفة",
   "Your past conversations": "محادثاتك السابقة",
   "History": "السجل",
-  "Choose a product family": "اختر عائلة المنتجات"
+  "Choose a product family": "اختر عائلة المنتجات",
+  "Download brochure": "تحميل الكتيّب",
+  "PDF": "PDF"
 };

@@ -18,9 +18,19 @@ export function CatalogueHero() {
         <div className="wrap">
           <div className="fams__head">
             <p className="fams__label mono">{t("Browse by family")}</p>
-            <a className="fams__all mono" href="#catalogue" data-fams-all="">
-              {t("All")}{' '}{pad2(stats.products)}{' '}{t("products")}{' '}<span aria-hidden="true">↓</span>
-            </a>
+            <div className="fams__tools">
+              {/* the printed catalogue, as a PDF (public/downloads; made from the brochure design, 15 A4 pages) */}
+              <a className="fams__pdf mono" href="/downloads/arifa-pack-brochure.pdf" download="Arifa-Pack-Brochure.pdf" data-brochure="">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+                </svg>
+                {t("Download brochure")}
+                <span className="fams__pdf-k">{t("PDF")}</span>
+              </a>
+              <a className="fams__all mono" href="#catalogue" data-fams-all="">
+                {t("All")}{' '}{pad2(stats.products)}{' '}{t("products")}{' '}<span aria-hidden="true">↓</span>
+              </a>
+            </div>
           </div>
           <ul className="fams__grid">
             <FamilyBand />

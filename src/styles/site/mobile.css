@@ -329,6 +329,12 @@
   :root:root .label__stamp, :root:root .label__tape { pointer-events: none; } /* (the unseen stamp lies over the boxes: taps go through it) */
 }
 
+/* products page, phone: the brochure button and "All 55 products" share the row (the "Browse by family" label steps aside) */
+@media (max-width: 720px) {
+  :root:root .fams__label { display: none; }
+  :root:root .fams__tools { justify-content: space-between; width: 100%; gap: 12px; }
+}
+
 /* short phones: the paragraph steps aside so the product keeps its size */
 @media (max-width: 720px) and (max-height: 700px) {
   :root:root .hero.has-dots .hero__sub { display: none; }

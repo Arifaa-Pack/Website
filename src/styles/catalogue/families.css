@@ -29,7 +29,7 @@
 
 .fams__head {
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 16px;
   margin-bottom: 16px;
   display: flex;
@@ -37,6 +37,53 @@
 
 .fams__label {
   color: var(--on-paper-mute);
+}
+
+/* the brochure download, beside "All 55 products" */
+.fams__tools {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.fams__pdf {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px 0 12px;
+  border: 1px solid var(--leaf);
+  border-radius: 999px;
+  color: var(--leaf-ink);
+  white-space: nowrap;
+  transition: background-color .3s, color .3s, border-color .3s;
+}
+
+.fams__pdf svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fams__pdf-k {
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: rgba(91, 168, 41, .14);
+  font-size: .85em;
+}
+
+.fams__pdf:hover {
+  background: var(--leaf-hi);
+  border-color: var(--leaf-hi);
+  color: var(--ink);
+}
+
+.fams__pdf:hover .fams__pdf-k {
+  background: rgba(11, 14, 18, .1);
 }
 
 .fams__all {
