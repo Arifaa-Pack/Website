@@ -10,6 +10,9 @@ import type { QuoteFill } from '@/assistant/types';
 import { clipFor } from '@/lib/clips';
 import { company } from '@/data/site';
 
+/** what the backend gave back for a sent enquiry: its reference, the chat's follow-up, the Telegram link (#226) */
+type Sent = { reference: string | null; reply: string | null; telegram: string | null; invalid?: { field: string; detail: string } };
+
 /*
   The enquiry desk (contact page). Six quick questions, one at a time, and beside them a carton
   label that prints each answer as it's given: contents, quantity, delivery, who it's from, how to
@@ -300,7 +303,7 @@ export function initDesk({ lenis }: { lenis?: Lenis } = {}) {
     const s = snap();
     const step = steps[i].dataset.step;
     if (step === 'what' && !s.families.length && !s.items.length) return tc('Pick a product family, or add a product by its code.');
-    if (step === 'who' && s.name.length < 2) { mark('name'); return tc('Add your name, so the team knows who to reply to.'); }
+    // (the name is optional: a phone or an email is enough, #103, 2 Dec)
     if (step === 'reply') {
       if (s.channel === 'Email' && !EMAIL.test(s.email)) { mark('email'); return tc('Add an email address for the quote.'); }
       if (s.channel !== 'Email' && s.phone.replace(/\D/g, '').length < 7) { mark('phone'); return tc('Add a phone number we can call or message.'); }
@@ -343,7 +346,7 @@ export function initDesk({ lenis }: { lenis?: Lenis } = {}) {
       `How often: ${s.often || '—'}`,
       `Deliver to: ${[s.city, s.region].filter(Boolean).join(' — ') || '—'}`,
       '',
-      `Name: ${s.name}`,
+      `Name: ${s.name || '—'}`,
       `Company: ${s.company || '—'}`,
       `Business: ${s.trade || '—'}`,
       `Reply by: ${s.channel}`,
@@ -355,13 +358,20 @@ export function initDesk({ lenis }: { lenis?: Lenis } = {}) {
     ].filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n');
   }
   let lastText = '';
+  // FE-02: one enquiry per Send. A second click or tap (or Enter) while it is being sent is ignored,
+  // so the CRM never gets the same enquiry twice
+  let sending = false;
   form.addEventListener('submit', (e) => {
     e.preventDefault();
+    if (sending) return;
     for (let i = 0; i < steps.length; i++) {
       const err = check(i);
       if (err) { show(i); nudge(err); return; }
     }
     const s = snap();
+    sending = true;
+    send.setAttribute('disabled', '');
+    send.setAttribute('aria-busy', 'true');
     lastText = compose(s);
     // they've told us who they are: if they've been talking to the assistant, the Arifa backend
     // links that conversation to them now (never before: no silent recognition)
@@ -370,13 +380,33 @@ export function initDesk({ lenis }: { lenis?: Lenis } = {}) {
     }
     // with the Arifa backend on, the enquiry goes straight to the CRM (POST /v1/public/enquiries);
     // if that fails, the email app takes it as before
-    const sent = apiEnabled() ? toBackend(s) : Promise.resolve(null);
+    const sent: Promise<Sent | null> = apiEnabled() ? toBackend(s) : Promise.resolve(null);
     const subject = `Enquiry ${ref} — ${s.families[0] || s.items[0]?.familyName || 'Arifa Pack products'}${s.company ? ` — ${s.company}` : ''}`;
     const mail = `mailto:${company.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lastText)}`;
     label.classList.add('is-sealed');
     const finish = async () => {
-      const reference = await sent;
+      const res = await sent;
+      // the backend could not read the phone or email: back to that question, its words next to the field
+      if (res?.invalid) {
+        label.classList.remove('is-sealed');
+        sending = false;
+        send.removeAttribute('disabled');
+        send.removeAttribute('aria-busy');
+        show(stepIndex('reply'));
+        mark(res.invalid.field);
+        nudge(res.invalid.detail);
+        return;
+      }
+      const { reference, reply, telegram } = res || { reference: null, reply: null, telegram: null };
       if (!reference) window.location.href = mail;
+      // #226: Telegram chosen: the button opens the bot on this enquiry; no bot set up: phone or email instead
+      const viaTelegram = !!reference && s.channel === 'Telegram';
+      const link = done.querySelector<HTMLAnchorElement>('[data-telegram-link]');
+      if (link && telegram) link.href = telegram;
+      done.querySelector<HTMLElement>('[data-done-telegram]').hidden = !(viaTelegram && telegram);
+      done.querySelector<HTMLElement>('[data-done-no-telegram]').hidden = !(viaTelegram && !telegram);
+      // with a chat open the assistant asks for what is still missing: shown in the chat (#85)
+      if (reply) document.dispatchEvent(new CustomEvent('arifa:assistant-reply', { detail: { reply } }));
       done.querySelector<HTMLElement>('[data-done-sent]').hidden = !reference;
       done.querySelector<HTMLElement>('[data-done-mail]').hidden = !!reference;
       done.querySelector<HTMLElement>('[data-done-title]').textContent = tc(reference ? 'Sent to the packaging team.' : 'Sealed and ready.');
@@ -384,6 +414,9 @@ export function initDesk({ lenis }: { lenis?: Lenis } = {}) {
       done.hidden = false;
       desk?.classList.add('is-review');
       done.querySelector<HTMLElement>('[data-done-ref]').textContent = reference || ref;
+      // FE-03: sent, so the enquiry list (tray, menu count, this desk) starts empty for the next enquiry.
+      // (If it went through the email app instead, the list stays, in case the email was never sent.)
+      if (reference) enquiry.clear();
       if (!env.reduced) gsap.from(done.children, { y: 20, opacity: 0, duration: 0.8, ease: 'expo.out', stagger: 0.06 });
       done.querySelector<HTMLElement>('.desk__done-title')?.setAttribute('tabindex', '-1');
       done.querySelector<HTMLElement>('.desk__done-title')?.focus({ preventScroll: true });
@@ -393,9 +426,9 @@ export function initDesk({ lenis }: { lenis?: Lenis } = {}) {
   });
 
   // the desk's answers, under the backend's own field names (WEBSITE_API.md §3.7)
-  async function toBackend(s): Promise<string | null> {
+  async function toBackend(s): Promise<Sent | null> {
     const ids = [...form.querySelectorAll<HTMLInputElement>('input[name="family"]:checked')].map((i) => i.dataset.id || i.value);
-    const channel = s.channel === 'Email' ? 'email' : s.channel === 'WhatsApp' ? 'whatsapp' : 'call';
+    const channel = ({ Email: 'email', WhatsApp: 'whatsapp', Telegram: 'telegram' } as Record<string, string>)[s.channel] || 'call';
     const opt = (n) => !!form.querySelector<HTMLInputElement>(`input[name="${n}"]`)?.checked;
     const consent = [...form.querySelectorAll<HTMLInputElement>('input[name$="_opt_in"]:checked')]
       .map((i) => i.closest('label')?.querySelector('[data-consent]')?.textContent?.trim()).filter(Boolean).join(' / ');
@@ -413,8 +446,13 @@ export function initDesk({ lenis }: { lenis?: Lenis } = {}) {
         whatsapp_opt_in: opt('whatsapp_opt_in'), email_opt_in: opt('email_opt_in'),
         consent_wording: consent || null,
       });
-      return r?.reference || null;
+      return r?.reference ? { reference: r.reference, reply: r.reply || null, telegram: r.telegram_url || null } : null;
     } catch (e) {
+      // #224 / #231 (16 Dec): a phone or email the backend cannot read: its words go next to that field, and the
+      // visitor fixes it there (never the email app for this)
+      if (e instanceof ApiError && e.status === 422 && e.reason === 'invalid' && (e.field === 'phone' || e.field === 'email')) {
+        return { reference: null, reply: null, telegram: null, invalid: { field: e.field, detail: e.detail || tc('That does not look right. Please check it.') } };
+      }
       console.warn('Enquiry not sent to the Arifa API; using the email app.', e instanceof ApiError ? `${e.status} ${e.reason || ''}` : e);
       return null;
     }
@@ -446,6 +484,9 @@ export function initDesk({ lenis }: { lenis?: Lenis } = {}) {
     setRef();
     Object.keys(last).forEach((k) => delete last[k]);
     label.classList.remove('is-sealed');
+    sending = false;
+    send.removeAttribute('disabled');
+    send.removeAttribute('aria-busy');
     done.hidden = true;
     form.hidden = false;
     update(false);

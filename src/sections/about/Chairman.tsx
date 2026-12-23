@@ -5,6 +5,7 @@ import { t } from '@/i18n';
 import { Picture } from '@/components/site/Picture';
 import { CmsText } from '@/components/site/CmsText';
 import { cmsCollection } from '@/lib/content';
+import { RichLines } from '@/components/site/RichText';
 
 type Person = { name?: string; role?: string; kind?: string; quote?: string; message?: string; photo?: { src?: string; alt?: string } };
 
@@ -28,7 +29,7 @@ export function Chairman() {
             </blockquote>
             <div className="ab-ceo__body">
               {paras.length ? (
-                paras.map((x, i) => <p key={i}>{x}</p>)
+                paras.map((x, i) => <p key={i}><RichLines text={x} /></p>)
               ) : (
                 <p>
                   {t("We strongly believe that sustainable growth can be achieved through innovation in a world so dynamic that the only thing constant is change. It is the only way we can stay relevant and in the forefront of the industries we operate in.")}

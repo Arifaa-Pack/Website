@@ -8,7 +8,10 @@ import type { QuickView } from './quickViewClient';
 import type { Tray } from './tray';
 import { tc } from '@/i18n/client';
 
-const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^\w\s.-]/g, ' ').replace(/\s+/g, ' ').trim();
+// letters and numbers in any language (Arabic too), accents and hamza marks dropped, so “ألمنيوم” and
+// “المنيوم” match the same products (FE-01: \w kept only English letters, so an Arabic search matched everything)
+const norm = (s: string) =>
+  String(s || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}\s.-]/gu, ' ').replace(/\s+/g, ' ').trim();
 
 /*
   Filter · search · layout for the catalogue grid.
@@ -59,7 +62,9 @@ export function initCatalogue({ data, lenis, qv, tray }: { data: ClientCatalogue
   function matches(c, tokens) {
     if (state.self !== (c.dataset.range === 'self')) return false;
     if (state.family !== 'all' && c.dataset.family !== state.family) return false;
-    return tokens.every((t) => c.dataset.search.includes(t));
+    // (each card's search text cleaned once, the same way as what the visitor types)
+    const text = (c.dataset.searchNorm ??= norm(c.dataset.search || ''));
+    return tokens.every((t) => text.includes(t));
   }
 
   function highlight(tokens) {

@@ -10,6 +10,7 @@ import { pad2 } from '@/lib/format';
 import { quoteLink } from './RouteStops';
 import { lh, t } from '@/i18n';
 import { Picture } from '@/components/site/Picture';
+import { plainText } from '@/components/site/RichText';
 
 function Arrow() {
   return (
@@ -38,7 +39,7 @@ export function StoryDesk() {
             <figure className="story__visual">
               <Picture className="story__photo" src={s.image} widths={[768]} sizes="(max-width: 900px) 100vw, 50vw" alt={s.imageAlt} width={1536} height={1024} loading="lazy" decoding="async" />
               <span className="story__image-label mono">
-                {pad2(i + 1)} / {s.scene}
+                {pad2(i + 1)} / {plainText(s.scene)}
               </span>
               <figcaption className="story__caption mono">{t("Illustrative AI-generated scene")}</figcaption>
               <div className="story__packing-note" aria-hidden="true">

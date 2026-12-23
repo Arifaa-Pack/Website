@@ -28,9 +28,9 @@
 /* smoked glass: the page reads through it */
 .assist__bg {
   position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(180deg, rgba(14,16,14,0.48), rgba(8,9,8,0.62));
-  -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08), 0 18px 40px -24px rgba(0,0,0,0.75);
+  /* 17 Dec: the site's own ink (base.css --ink-3 / --ink-2), solid, so it reads the same on white and dark pages */
+  background: linear-gradient(180deg, var(--ink-3, #16191d), var(--ink-2, #0d0f12));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), 0 24px 60px -22px rgba(8,9,11,0.55), 0 2px 8px -2px rgba(8,9,11,0.25);
 }
 /* the vein: her voice as a line of light down the left edge */
 .assist__bg::before {
@@ -64,6 +64,10 @@
 .assist__eq i:nth-child(4) { animation-delay: 0.09s; }
 @keyframes assist-eq { 0%, 100% { height: 3px; } 50% { height: 9px; } }
 .assist__state::after { content: "Online"; }
+.assist[data-conn="offline"] .assist__state::after { content: "Offline"; }
+html[lang='ar'] .assist[data-conn="offline"] .assist__state::after { content: "غير متصلة"; }
+.assist[data-conn="offline"] .assist__eq i { background: var(--a-mute); }
+.assist__name .mono { display: none; } /* (it said "Offline" beside "Online": the line after the name says it once) */
 .assist[data-voice="speaking"] .assist__state::after { content: "Speaking"; }
 .assist[data-voice="listening"] .assist__state::after { content: "Listening"; }
 .assist[data-voice="thinking"] .assist__state::after { content: "Thinking"; }
@@ -71,6 +75,12 @@
 .assist__close { width: 22px; height: 22px; flex: none; margin-right: -4px; border-radius: 50%; display: grid; place-items: center; color: var(--a-mute); background: none; border: 0; transition: background-color 0.3s, color 0.3s; }
 .assist__close:hover { background: rgba(255,255,255,0.1); color: var(--leaf-hi); }
 .assist__close svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.assist__expand { width: 22px; height: 22px; flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--a-mute); background: none; border: 0; transition: background-color 0.3s, color 0.3s; }
+.assist__expand:hover, .assist__expand[aria-pressed="true"] { background: rgba(255,255,255,0.1); color: var(--leaf-hi); }
+.assist__expand:focus-visible { outline: 2px solid var(--leaf-hi); outline-offset: 2px; }
+.assist__expand svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.assist__expand-shut, .assist.is-expanded .assist__expand-open { display: none; }
+.assist.is-expanded .assist__expand-shut { display: inline; }
 
 /* the words: only what's being said now, and the line before it, faint, on one line */
 .assist__log { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
@@ -83,6 +93,8 @@
 .assist__msg:not(:nth-last-child(-n+2)) { display: none; }
 .assist__msg:nth-last-child(2) { opacity: 0.5; font-size: 0.74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .assist__msg--you { color: rgba(236,232,225,0.88); font-style: italic; }
+/* #179 (16 Dec): the contact check and links come on their own lines; the line before stays on one line */
+.assist__msg--bot { white-space: pre-line; }
 .assist__msg--you::before {
   content: "You \00B7  "; font-family: var(--f-mono); font-size: 0.5rem; font-style: normal; font-weight: 500;
   letter-spacing: 0.18em; text-transform: uppercase; color: rgba(236,232,225,0.55);
@@ -235,3 +247,1169 @@
 .assist__type button:hover { filter: brightness(1.08); }
 .assist__type svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 html[lang='ar'] .assist__type svg { transform: scaleX(-1); }
+
+/* ─── the leaf: fixed in the corner, tap and double-tap (src/assistant/dock.ts) ─────────────────────
+   Tap it and the orb wakes behind it: our greens (lime, leaf, forest) swirling in a
+   disc of smoked glass the size of the leaf, swelling with the voice (--lvl). What is heard and said shows beside it in a
+   strip of the same smoked glass as her card. Double-tap: the text box. */
+/* 17 Dec: the leaf no longer moves; it stays fixed in the bottom-right corner (right / bottom above) */
+.assist-dock { touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.assist-dock:focus-visible { outline: 2px solid var(--leaf-hi); outline-offset: 8px; border-radius: 50%; }
+.assist-dock__float { position: relative; z-index: 1; }
+
+/* the orb: the same size as the leaf (a circle as tall as the leaf's box, 73 px; 59 px on a phone) */
+.assist-orb {
+  position: absolute; left: 50%; top: 0; z-index: 0; height: 100%; width: auto; aspect-ratio: 1; translate: -50% 0;
+  border-radius: 50%; overflow: hidden; pointer-events: none; isolation: isolate;
+  background: radial-gradient(circle at 50% 45%, rgba(24,30,26,0.55), rgba(8,11,9,0.86) 70%);
+  box-shadow: inset 0 0 0 1px rgba(200,238,98,0.18), 0 12px 26px -10px rgba(35,137,63,0.7), 0 0 calc(16px + var(--lvl, 0) * 26px) rgba(140,194,30,calc(0.25 + var(--lvl, 0) * 0.5));
+  opacity: 0; transform: scale(0.35);
+  transition: opacity 0.45s var(--ease), transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.assist-orb i {
+  position: absolute; left: 50%; top: 50%; width: 78%; height: 78%; margin: -39% 0 0 -39%; border-radius: 50%;
+  mix-blend-mode: screen; filter: blur(8px); transform-origin: 50% 50%;
+  animation: orb-swirl var(--d, 6s) linear infinite;
+}
+.assist-orb i:nth-child(1) { --d: 5.2s; background: radial-gradient(circle at 30% 30%, #c8ee62 0 38%, transparent 62%); }
+.assist-orb i:nth-child(2) { --d: 7.4s; animation-direction: reverse; background: radial-gradient(circle at 70% 35%, #8cc21e 0 40%, transparent 64%); }
+.assist-orb i:nth-child(3) { --d: 9s; background: radial-gradient(circle at 45% 75%, #23893f 0 44%, transparent 66%); }
+.assist-orb i:nth-child(4) { --d: 4.1s; animation-direction: reverse; width: 46%; height: 46%; margin: -23% 0 0 -23%; filter: blur(6px); background: radial-gradient(circle, rgba(244,241,236,0.85) 0 30%, transparent 70%); opacity: calc(0.25 + var(--lvl, 0) * 0.9); }
+@keyframes orb-swirl {
+  0% { transform: rotate(0deg) translateX(9%) scale(1); }
+  50% { transform: rotate(180deg) translateX(-7%) scale(1.12); }
+  100% { transform: rotate(360deg) translateX(9%) scale(1); }
+}
+.assist-dock.is-voice .assist-orb { opacity: 1; transform: scale(calc(1 + var(--lvl, 0) * 0.08)); transition: opacity 0.45s var(--ease), transform 0.12s linear; }
+/* the leaf rides the orb: still, lit, breathing with the voice (small enough to sit inside the circle) */
+.assist-dock.is-voice .assist-dock__float { animation: none; transform: scale(calc(0.62 + var(--lvl, 0) * 0.08)); transition: transform 0.12s linear; }
+.assist-dock.is-voice .assist-dock__leaf { filter: drop-shadow(0 0 10px rgba(200,238,98,0.55)); }
+.assist-dock.is-voice::after, .assist-dock.is-voice::before { opacity: 0; }
+/* each moment of the call has its own pace */
+.assist-dock.is-voice[data-voice="connecting"] .assist-orb, .assist-dock.is-voice[data-voice="rejoining"] .assist-orb { animation: orb-breathe 1.6s ease-in-out infinite; }
+.assist-dock.is-voice[data-voice="thinking"] .assist-orb i { animation-duration: calc(var(--d) * 0.45); }
+.assist-dock.is-voice[data-voice="speaking"] .assist-orb i { animation-duration: calc(var(--d) * 0.7); }
+.assist-dock.is-voice[data-voice="tap"] .assist-orb { animation: orb-breathe 1.2s ease-in-out infinite; }
+@keyframes orb-breathe { 50% { transform: scale(0.9); opacity: 0.75; } }
+
+/* what she hears and says, beside the leaf */
+.assist-cap {
+  position: fixed; z-index: 93; left: 0; bottom: 0; width: max-content; max-width: min(290px, calc(100vw - 24px));
+  display: grid; gap: 4px; padding: 10px 14px 11px; border-radius: 16px 16px 6px 16px;
+  background: rgba(14,17,20,0.84); color: #f4f1ec; -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
+  border: 1px solid rgba(236,232,225,0.12); box-shadow: 0 18px 40px -18px rgba(0,0,0,0.6);
+  overflow: hidden;
+}
+.assist-cap[hidden] { display: none; }
+.assist-cap.is-left { border-radius: 16px 16px 16px 6px; }
+.assist-cap.is-high { border-radius: 6px 16px 16px 16px; }
+.assist-cap.is-high:not(.is-left) { border-radius: 16px 6px 16px 16px; }
+/* a fine line of our greens running along its top edge while the call is on */
+.assist-cap::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, #c8ee62, #8cc21e, #23893f, transparent); background-size: 200% 100%;
+  animation: cap-run 2.4s linear infinite; opacity: 0.85;
+}
+@keyframes cap-run { to { background-position: -200% 0; } }
+.assist-cap__state { margin: 0; color: var(--leaf-hi); font-size: 0.56rem; letter-spacing: 0.16em; text-transform: uppercase; }
+.assist-cap__line { margin: 0; font-size: 0.9rem; line-height: 1.45; white-space: pre-line; }
+.assist-cap__line[hidden] { display: none; }
+
+/* the card opened beside a leaf the visitor has moved: no stem to the old corner */
+.assist.is-free::after { display: none; }
+.assist.is-free { border-radius: 18px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .assist-orb i, .assist-cap::before, .assist-dock.is-voice .assist-orb { animation: none !important; }
+}
+
+/* her note, over the page beside what she is showing (assistant.ts pointAt / placeCap) */
+.assist-cap.is-on-page { border-radius: 16px; max-width: min(300px, calc(100vw - 24px)); }
+.assist-cap.is-on-page[data-side="right"] { border-top-left-radius: 4px; }
+.assist-cap.is-on-page[data-side="left"] { border-top-right-radius: 4px; }
+.assist-cap__open {
+  justify-self: start; margin-top: 4px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(140,194,30,0.4);
+  background: rgba(140,194,30,0.12); color: #d6efa9; font-size: 0.56rem; letter-spacing: 0.14em; text-transform: uppercase;
+  cursor: pointer; transition: background 0.3s, color 0.3s;
+}
+.assist-cap__open:hover { background: rgba(140,194,30,0.24); color: #fff; }
+.assist-cap__open:focus-visible { outline: 2px solid var(--leaf-hi); outline-offset: 2px; }
+/* what she is pointing at: a green outline, and her tag on its corner (a fixed label, so the element's
+   own layout and pseudo-elements are left alone) */
+.is-assist-focus { outline: 2px solid rgba(140,194,30,0.85) !important; outline-offset: 6px; border-radius: 14px; transition: outline-color 0.4s; }
+.assist-tag {
+  position: fixed; left: 0; top: 0; z-index: 93; padding: 4px 9px; border-radius: 999px; pointer-events: none;
+  background: var(--leaf-hi); color: #0c1407; font-family: var(--f-mono, monospace); font-size: 0.52rem; letter-spacing: 0.14em; white-space: nowrap;
+  box-shadow: 0 6px 14px -6px rgba(140,194,30,0.8);
+}
+.assist-tag { text-transform: uppercase; }
+.assist-tag[hidden] { display: none; }
+
+/* ─── phone: a dock, not a chat window (assistant.ts → bar, foldWhenDone) ─────────────────────────────
+   Closed, Arifa is a bar at the foot of the screen: the leaf, a text box ("Ask Arifa about any product…":
+   tapping it opens only the keyboard, and her answer shows over the page), the mic and an arrow. Opened, the chat slides up to half the screen and the page stays live above it. When she has
+   done something on the page, it folds back to the bar, which says what she did in one line (✓). */
+.assist__min { display: none; }
+.assist-bar { display: none; }
+@media (max-width: 720px) {
+  :root { --abar-h: 60px; --abar: 0px; }
+  :root.has-abar { --abar: calc(var(--abar-h) + env(safe-area-inset-bottom, 0px)); }
+
+  /* the leaf gives way to the bar (and its hint, its orb, live in the bar) */
+  .assist-dock { display: none !important; }
+
+  /* the bar */
+  .assist-bar {
+    position: fixed; z-index: 93; left: 0; right: 0; bottom: var(--kb, 0px); /* (rides up on the keyboard) */
+    height: var(--abar); min-height: var(--abar-h); padding: 0 10px env(safe-area-inset-bottom, 0px) 12px;
+    display: flex; align-items: center; gap: 8px;
+    background: #0e100f; color: #f4f1ec; border-radius: 16px 16px 0 0;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 -14px 30px -18px rgba(0,0,0,0.55);
+    translate: 0 0;
+    transition: translate 0.5s var(--ease), display 0.5s allow-discrete;
+  }
+  .assist-bar[hidden] { display: none; translate: 0 110%; }
+  .kb-open .assist-bar { height: var(--abar-h); padding-bottom: 0; border-radius: 0; } /* (keyboard up: no home-bar gap) */
+  @starting-style { .assist-bar:not([hidden]) { translate: 0 110%; } }
+  body.menu-open .assist-bar { translate: 0 110%; pointer-events: none; }
+  .assist-bar button { -webkit-tap-highlight-color: transparent; }
+  /* the bar is the text box: the leaf, the input (or her last line over it), and send once there's text */
+  .assist-bar__form { flex: 1; min-width: 0; height: 44px; display: flex; align-items: center; gap: 10px; margin: 0; padding: 0 2px; }
+  .assist-bar__leaf { position: relative; flex: none; width: 30px; height: 30px; display: grid; place-items: center; }
+  .assist-bar__svg { position: relative; z-index: 1; width: 21px; height: 25px; transition: transform 0.4s var(--ease); }
+  .assist-bar__svg svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .assist-bar__field { position: relative; flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; }
+  .assist-bar__input {
+    width: 100%; height: 100%; min-width: 0; padding: 0; border: 0; background: none; color: #f4f1ec;
+    font: inherit; font-size: 16px; /* (16px: iOS doesn't zoom in on it) */
+  }
+  .assist-bar__input::placeholder { color: rgba(236,232,225,0.5); font-size: 0.88rem; }
+  .assist-bar__input:focus { outline: none; }
+  .assist-bar__done, .assist-bar__live {
+    position: absolute; inset: 0; display: none; pointer-events: none; line-height: 44px;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.88rem;
+  }
+  /* her last line sits over the empty box until it's tapped (then the keyboard and the placeholder) */
+  .assist-bar.is-done:not(.has-text) .assist-bar__form:not(:focus-within) .assist-bar__done { display: block; color: #f4f1ec; background: #0e100f; }
+  .assist-bar.is-done[data-kind="done"] .assist-bar__done::before { content: "\2713"; margin-inline-end: 7px; color: var(--leaf-hi); font-weight: 600; }
+  /* send shows once something is typed; the mic and the arrow make way for it */
+  .assist-bar:not(.has-text) .assist-bar__send { display: none; }
+  .assist-bar.has-text .assist-bar__send { display: grid; background: var(--leaf); border-color: transparent; color: #0b0e12; }
+  .assist-bar.has-text .assist-bar__mic, .assist-bar.has-text [data-assist-bar-up] { display: none; }
+  html[lang='ar'] .assist-bar__send svg { transform: scaleX(-1); }
+  /* a new line from her: the leaf gives a small hop */
+  .assist-bar.is-news .assist-bar__svg { animation: abar-hop 0.7s var(--ease); }
+  @keyframes abar-hop { 30% { transform: translateY(-4px) rotate(-8deg) scale(1.12); } 60% { transform: translateY(1px) rotate(3deg); } }
+  .assist-bar__btn {
+    flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 11px;
+    border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.04); color: #ece8e1;
+    transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+  }
+  .assist-bar__btn:active { background: rgba(140,194,30,0.18); border-color: rgba(140,194,30,0.5); }
+  .assist-bar__btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .assist-bar__mic[aria-pressed="true"] { background: linear-gradient(135deg, #c8ee62, #8cc21e 45%, #4f9a26); border-color: transparent; color: #0c1407; }
+
+  /* voice on: the orb swirls round the bar's leaf, and the bar says what she's doing */
+  .assist-bar .assist-orb i { filter: blur(4px); }
+  .assist-bar .assist-orb i:nth-child(4) { filter: blur(3px); }
+  .assist-bar.is-voice .assist-orb { opacity: 1; transform: scale(calc(1 + var(--lvl, 0) * 0.1)); transition: opacity 0.45s var(--ease), transform 0.12s linear; }
+  .assist-bar.is-voice .assist-bar__svg { transform: scale(calc(0.62 + var(--lvl, 0) * 0.08)); filter: drop-shadow(0 0 6px rgba(200,238,98,0.55)); }
+  .assist-bar.is-voice[data-voice="connecting"] .assist-orb, .assist-bar.is-voice[data-voice="rejoining"] .assist-orb, .assist-bar.is-voice[data-voice="tap"] .assist-orb { animation: orb-breathe 1.4s ease-in-out infinite; }
+  .assist-bar.is-voice[data-voice="speaking"] .assist-orb i { animation-duration: calc(var(--d) * 0.7); }
+  .assist-bar.is-voice[data-voice="thinking"] .assist-orb i { animation-duration: calc(var(--d) * 0.45); }
+  .assist-bar.is-voice .assist-bar__input, .assist-bar.is-voice .assist-bar__done, .assist-bar.is-voice .assist-bar__send { display: none !important; }
+  .assist-bar.is-voice .assist-bar__live { display: block; color: var(--leaf-hi); font-family: var(--f-mono, monospace); font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; }
+
+  /* the chat: a sheet over the bottom half of the screen, sliding up from the bar */
+  .assist, .assist.is-docked, .assist.is-free, .assist.is-invite {
+    left: 0 !important; right: 0 !important; top: auto !important; bottom: var(--kb, 0px) !important;
+    width: 100% !important; height: min(54dvh, 480px); max-height: calc(100dvh - var(--kb, 0px) - 72px);
+    z-index: 94; display: flex; flex-direction: column; gap: 10px;
+    padding: 22px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-radius: 20px 20px 0 0; opacity: 1;
+    translate: 0 0;
+    transition: translate 0.55s var(--ease), display 0.55s allow-discrete;
+  }
+  .assist[hidden] { display: none; translate: 0 100%; transition-duration: 0.38s; transition-timing-function: cubic-bezier(0.55, 0, 0.8, 0.3); }
+  @starting-style { .assist:not([hidden]) { translate: 0 100%; } }
+  .assist.is-dragging { transition: none; }
+  .assist.is-away { opacity: 1; pointer-events: auto; }
+  .assist::after, .assist.is-docked::after { display: none; }
+  /* the handle on its top edge (swipe it down to fold the chat) */
+  .assist::before {
+    content: ""; position: absolute; left: 50%; top: 8px; width: 38px; height: 4px; margin-left: -19px; border-radius: 2px;
+    background: rgba(236,232,225,0.22);
+  }
+  .assist__bg {
+    background: #0e100f; -webkit-backdrop-filter: none; backdrop-filter: none;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.07), 0 -24px 60px -24px rgba(0,0,0,0.6);
+  }
+  .assist__bg::before { display: none; }
+  .assist__head { flex: none; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.07); }
+  .assist__badge { width: 17px; height: 20px; }
+  .assist__name { font-size: 0.66rem; }
+  .assist__min, .assist__close {
+    display: grid; place-items: center; flex: none; width: 32px; height: 32px; margin: 0; border-radius: 50%;
+    color: rgba(236,232,225,0.7); background: none; border: 0;
+  }
+  .assist__min:active, .assist__close:active { background: rgba(255,255,255,0.1); }
+  .assist__min svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .assist__close svg { width: 12px; height: 12px; }
+  .assist__mic { width: 30px; height: 30px; }
+
+  /* the whole conversation, scrolling in the sheet */
+  .assist__log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; padding: 2px 0 4px; }
+  .assist__log:empty { display: flex; }
+  .assist__msg, .assist__msg:not(:nth-last-child(-n+2)), .assist__msg:nth-last-child(2) {
+    display: block; opacity: 1; font-size: 0.92rem; white-space: normal; overflow: visible; text-overflow: clip; text-shadow: none;
+  }
+  .assist__msg--bot, .assist__msg--bot:nth-last-child(2) { white-space: pre-line; }
+  .assist__msg--you {
+    align-self: stretch; padding: 10px 13px; border-radius: 12px; font-style: normal; color: #f4f1ec;
+    background: rgba(255,255,255,0.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1);
+  }
+  .assist__msg--you::before { content: none; }
+  .assist__msg .w { color: rgba(244,241,236,0.32); }
+  .assist__status, .assist__chips, .assist__voice { flex: none; }
+  .assist__type { flex: none; margin-top: 0; padding: 6px; border-radius: 16px; background: rgba(255,255,255,0.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); }
+  .assist__type input { min-height: 40px; border: 0; background: none; font-size: 16px; /* (16px: iOS doesn't zoom in on it) */ }
+  .assist__type input:focus { outline: none; }
+
+  /* the page makes room for the bar: nothing it needs stays under it */
+  body { padding-bottom: var(--abar); }
+  :root:root.has-abar .hero.has-dots .hero__heading { bottom: calc(22px + var(--abar)); }
+  :root:root.has-abar .hero__dock { bottom: calc(90px + var(--abar)); }
+  :root.has-abar .qv { bottom: var(--abar); }
+  :root.has-abar .tray { bottom: calc(14px + var(--abar)); }
+  :root.has-abar .desk__nav { bottom: var(--abar); }
+  /* (her note over the page keeps clear of it) */
+  .assist-cap { max-width: calc(100vw - 24px); }
+}
+@media (max-width: 720px) and (prefers-reduced-motion: reduce) {
+  .assist, .assist-bar { transition: none !important; }
+  .assist-bar .assist-orb { animation: none !important; }
+}
+
+/* ─── expanded: the card opens into its own chat window (assistant.ts setExpanded) ────────────────────
+   Fixed above the leaf in the bottom-right corner, never dragged. The whole conversation scrolls in it
+   (the small card shows only the last two lines); the visitor's words sit on the right in green bubbles. */
+@media (min-width: 721px) {
+  .assist.is-expanded, .assist.is-expanded.is-docked, .assist.is-expanded.is-free, .assist.is-expanded.is-invite {
+    left: auto !important; top: auto !important; right: 22px !important; bottom: 112px !important;
+    width: min(420px, calc(100vw - 44px)); height: min(620px, calc(100dvh - 210px));
+    display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 14px 20px;
+    opacity: 1; pointer-events: auto;
+  }
+  .assist.is-expanded .assist__bg::before { display: none; } /* (the voice line down the edge: for the small card) */
+  .assist.is-expanded .assist__head { flex: none; padding-bottom: 11px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .assist.is-expanded .assist__log {
+    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.18) transparent;
+    display: flex; flex-direction: column; gap: 12px; padding: 4px 4px 4px 0;
+  }
+  .assist.is-expanded .assist__log:empty { display: flex; }
+  .assist.is-expanded .assist__msg,
+  .assist.is-expanded .assist__msg:not(:nth-last-child(-n+2)),
+  .assist.is-expanded .assist__msg:nth-last-child(2) {
+    display: block; opacity: 1; font-size: 0.92rem; white-space: normal; overflow: visible; text-overflow: clip; text-shadow: none;
+  }
+  .assist.is-expanded .assist__msg--bot, .assist.is-expanded .assist__msg--bot:nth-last-child(2) { white-space: pre-line; max-width: 94%; }
+  .assist.is-expanded .assist__msg--you, .assist.is-expanded .assist__msg--you:nth-last-child(2) {
+    align-self: flex-end; max-width: 85%; padding: 9px 13px; border-radius: 14px 14px 4px 14px; font-style: normal;
+    color: #f4f1ec; background: rgba(140,194,30,0.14); box-shadow: inset 0 0 0 1px rgba(140,194,30,0.3);
+  }
+  .assist.is-expanded .assist__msg--you::before { content: none; }
+  .assist.is-expanded .assist__msg .w { color: rgba(244,241,236,0.32); }
+  .assist.is-expanded .assist__msg .w.on { color: #f8f5f0; }
+  .assist.is-expanded .assist__status, .assist.is-expanded .assist__chips, .assist.is-expanded .assist__voice, .assist.is-expanded .assist__type { flex: none; }
+}
+/* phone: the chat sheet takes the whole screen */
+@media (max-width: 720px) {
+  .assist.is-expanded, .assist.is-expanded.is-docked, .assist.is-expanded.is-free, .assist.is-expanded.is-invite {
+    height: calc(100dvh - var(--kb, 0px) - 8px) !important; max-height: none !important; border-radius: 16px 16px 0 0;
+  }
+}
+@media (max-width: 720px) {
+  .assist__expand { width: 32px; height: 32px; }
+  .assist__expand svg { width: 14px; height: 14px; }
+}
+
+/* ═══ 17 Dec: the light glass theme ═══════════════════════════════════════════════════════════════
+   Frosted white glass over the page (white and dark pages alike), ink text, the site's greens for the
+   accents (--leaf-ink, deep enough to read on white). Placed last, so it wins over the dark styles above. */
+.assist {
+  --a-text: var(--ink, #08090b);
+  --a-mute: rgba(13,15,18,0.55);
+  --a-line: rgba(13,15,18,0.09);
+  --a-green: var(--leaf-ink, #367219);
+}
+.assist .assist__bg {
+  background: linear-gradient(180deg, rgba(255,255,255,0.88), rgba(250,249,246,0.82));
+  -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.75), 0 0 0 1px rgba(13,15,18,0.07), 0 24px 60px -24px rgba(13,15,18,0.38), 0 2px 10px -4px rgba(13,15,18,0.12);
+}
+.assist .assist__name { color: var(--a-green); }
+.assist .assist__sub, .assist[data-voice="speaking"] .assist__sub, .assist[data-voice="listening"] .assist__sub { color: var(--a-mute); }
+.assist[data-voice="speaking"] .assist__sub, .assist[data-voice="listening"] .assist__sub { color: var(--a-green); }
+.assist .assist__eq i { background: var(--leaf); }
+.assist .assist__close:hover, .assist .assist__expand:hover, .assist .assist__expand[aria-pressed="true"] { background: rgba(13,15,18,0.06); color: var(--a-green); }
+.assist .assist__expand:focus-visible { outline-color: var(--leaf); }
+.assist .assist__mic[aria-pressed="true"], .assist[data-voice="speaking"] .assist__mic { background: #ffffff; box-shadow: 0 0 0 1px rgba(13,15,18,0.12); }
+
+/* the words */
+.assist .assist__msg { color: var(--a-text); text-shadow: none; }
+.assist .assist__msg--you { color: rgba(13,15,18,0.78); }
+.assist .assist__msg--you::before { color: var(--a-mute); }
+.assist .assist__msg .w { color: rgba(13,15,18,0.26); }
+.assist .assist__msg .w.on { color: var(--a-text); }
+.assist .assist__msg .w.now { color: var(--a-green); text-shadow: none; }
+.assist .assist__msg--you .w.on { color: rgba(13,15,18,0.78); }
+.assist .assist__msg--you.is-live::after { color: var(--leaf); }
+
+/* what she's doing, the suggestions, the voice line */
+.assist .assist__status { color: rgba(13,15,18,0.7); }
+.assist .assist__status[data-kind="invite"] { color: var(--a-green); }
+.assist .assist__chip { border-color: rgba(13,15,18,0.1); background: rgba(255,255,255,0.65); color: var(--a-text); box-shadow: 0 1px 2px rgba(13,15,18,0.04); }
+.assist .assist__chip::before { background: var(--leaf); box-shadow: none; }
+.assist .assist__chip:hover { background: rgba(140,194,30,0.16); border-color: rgba(91,168,41,0.45); color: var(--a-text); }
+.assist[data-voice="listening"] .assist__voice, .assist[data-voice="tap"] .assist__voice, .assist[data-voice="rejoining"] .assist__voice { color: var(--a-green); }
+.assist[data-voice="denied"] .assist__voice, .assist[data-voice="system"] .assist__voice, .assist[data-voice="nomic"] .assist__voice,
+.assist[data-voice="busy"] .assist__voice, .assist[data-voice="unsupported"] .assist__voice, .assist[data-voice="offline"] .assist__voice {
+  background: rgba(214,120,72,0.1); border-color: rgba(214,120,72,0.3); color: #9a4318;
+}
+.assist[data-voice="found"] .assist__voice { background: rgba(140,194,30,0.12); border-color: rgba(91,168,41,0.35); color: var(--a-green); }
+.assist[data-voice="denied"] .assist__mic, .assist[data-voice="system"] .assist__mic, .assist[data-voice="nomic"] .assist__mic, .assist[data-voice="busy"] .assist__mic { color: #9a4318; }
+
+/* the text box */
+.assist .assist__type input { border-color: rgba(13,15,18,0.12); background: rgba(255,255,255,0.75); color: var(--a-text); }
+.assist .assist__type input::placeholder { color: rgba(13,15,18,0.42); }
+.assist .assist__type input:focus { outline-color: var(--leaf); }
+.assist .assist__type button { color: #ffffff; }
+
+/* the stem down to the leaf */
+.assist.is-docked::after { background: linear-gradient(180deg, rgba(91,168,41,0.7), rgba(91,168,41,0)); }
+
+/* expanded: the same glass, a little more solid for reading a long conversation */
+@media (min-width: 721px) {
+  .assist.is-expanded .assist__bg { background: linear-gradient(180deg, rgba(255,255,255,0.92), rgba(250,249,246,0.88)); }
+  .assist.is-expanded .assist__head { border-bottom-color: var(--a-line); }
+  .assist.is-expanded .assist__log { scrollbar-color: rgba(13,15,18,0.2) transparent; }
+  .assist.is-expanded .assist__msg .w { color: rgba(13,15,18,0.26); }
+  .assist.is-expanded .assist__msg .w.on { color: var(--a-text); }
+  .assist.is-expanded .assist__msg--you, .assist.is-expanded .assist__msg--you:nth-last-child(2) {
+    color: var(--a-text); background: rgba(140,194,30,0.16); box-shadow: inset 0 0 0 1px rgba(91,168,41,0.3);
+  }
+}
+
+/* phone: the chat sheet in the same glass */
+@media (max-width: 720px) {
+  .assist .assist__bg {
+    background: rgba(250,249,246,0.9); -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.8), 0 0 0 1px rgba(13,15,18,0.06), 0 -24px 60px -24px rgba(13,15,18,0.35);
+  }
+  .assist::before { background: rgba(13,15,18,0.18); }
+  .assist .assist__head { border-bottom-color: var(--a-line); }
+  .assist .assist__min, .assist .assist__close { color: rgba(13,15,18,0.6); }
+  .assist .assist__min:active, .assist .assist__close:active { background: rgba(13,15,18,0.06); }
+  .assist .assist__msg--you { color: var(--a-text); background: rgba(140,194,30,0.16); box-shadow: inset 0 0 0 1px rgba(91,168,41,0.3); }
+  .assist .assist__msg .w { color: rgba(13,15,18,0.28); }
+  .assist .assist__type { background: rgba(255,255,255,0.7); box-shadow: inset 0 0 0 1px rgba(13,15,18,0.1); }
+  .assist .assist__type input { background: none; }
+}
+
+/* ═══ 17 Dec (2): the mic inside the message box, the side panel, the thinking bubble ═══════════════ */
+
+/* the header's view buttons: side panel ◫ and expand ⤢ (both like the close beside them) */
+.assist .assist__side { width: 22px; height: 22px; flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--a-mute); background: none; border: 0; transition: background-color 0.3s, color 0.3s; }
+.assist .assist__side svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.assist .assist__side:hover, .assist .assist__side[aria-pressed="true"] { background: rgba(13,15,18,0.06); color: var(--a-green); }
+.assist .assist__side:focus-visible { outline: 2px solid var(--leaf); outline-offset: 2px; }
+.assist .assist__head { gap: 6px; }
+
+/* the message box: one pill holding the text, the mic and send */
+.assist .assist__type {
+  gap: 4px; margin-top: 2px; padding: 4px 4px 4px 15px; border-radius: 999px;
+  border: 1px solid rgba(13,15,18,0.12); background: rgba(255,255,255,0.82);
+  box-shadow: 0 1px 2px rgba(13,15,18,0.05); transition: border-color 0.25s, box-shadow 0.25s;
+}
+.assist .assist__type:focus-within { border-color: rgba(91,168,41,0.75); box-shadow: 0 0 0 3px rgba(140,194,30,0.18); }
+.assist .assist__type input, .assist .assist__type input:focus { min-height: 38px; padding: 0; border: 0; border-radius: 0; background: none; outline: none; box-shadow: none; }
+.assist .assist__type .assist__mic {
+  width: 36px; height: 36px; border-radius: 50%; color: rgba(13,15,18,0.58); background: transparent; box-shadow: none; filter: none;
+  transition: background-color 0.25s, color 0.25s;
+}
+.assist .assist__type .assist__mic svg { width: 16px; height: 16px; }
+.assist .assist__type .assist__mic:hover { background: rgba(13,15,18,0.06); color: var(--a-green); transform: none; filter: none; }
+.assist .assist__type .assist__mic[aria-pressed="true"], .assist[data-voice="listening"] .assist__type .assist__mic, .assist[data-voice="speaking"] .assist__type .assist__mic {
+  color: #0c1407; background: linear-gradient(135deg, #c8ee62, #8cc21e 45%, #4f9a26);
+}
+html[lang='ar'] .assist .assist__type .assist__mic svg { transform: none; }
+.assist .assist__type .assist__send { width: 38px; height: 38px; border-radius: 50%; background: var(--leaf); color: #ffffff; }
+.assist .assist__type .assist__send:hover { filter: brightness(1.08); }
+
+/* the side panel ◫: the chat down the right of the page, under the site's header, the whole conversation in it */
+@media (min-width: 721px) {
+  .assist.is-side, .assist.is-side.is-docked, .assist.is-side.is-free, .assist.is-side.is-invite {
+    left: auto !important; right: 12px !important; top: calc(var(--nav-h, 72px) + 8px) !important; bottom: 12px !important;
+    width: min(400px, calc(100vw - 24px)) !important; height: auto !important;
+    display: flex; flex-direction: column; gap: 10px; padding: 16px 16px 14px 18px; border-radius: 18px;
+    opacity: 1; pointer-events: auto;
+  }
+  .assist.is-side::after, .assist.is-side .assist__bg::before { display: none; }
+  .assist.is-side .assist__bg { background: linear-gradient(180deg, rgba(255,255,255,0.93), rgba(250,249,246,0.9)); }
+  .assist.is-side .assist__head { flex: none; padding-bottom: 11px; border-bottom: 1px solid var(--a-line); }
+  .assist.is-side .assist__log {
+    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(13,15,18,0.2) transparent;
+    display: flex; flex-direction: column; gap: 12px; padding: 4px 4px 4px 0;
+  }
+  .assist.is-side .assist__log:empty { display: flex; }
+  .assist.is-side .assist__msg, .assist.is-side .assist__msg:not(:nth-last-child(-n+2)), .assist.is-side .assist__msg:nth-last-child(2) {
+    display: block; opacity: 1; font-size: 0.92rem; white-space: normal; overflow: visible; text-overflow: clip; text-shadow: none;
+  }
+  .assist.is-side .assist__msg--bot, .assist.is-side .assist__msg--bot:nth-last-child(2) { white-space: pre-line; max-width: 94%; }
+  .assist.is-side .assist__msg--you, .assist.is-side .assist__msg--you:nth-last-child(2) {
+    align-self: flex-end; max-width: 85%; padding: 9px 13px; border-radius: 14px 14px 4px 14px; font-style: normal;
+    color: var(--a-text); background: rgba(140,194,30,0.16); box-shadow: inset 0 0 0 1px rgba(91,168,41,0.3);
+  }
+  .assist.is-side .assist__msg--you::before { content: none; }
+  .assist.is-side .assist__msg .w { color: rgba(13,15,18,0.26); }
+  .assist.is-side .assist__msg .w.on { color: var(--a-text); }
+  .assist.is-side .assist__status, .assist.is-side .assist__chips, .assist.is-side .assist__voice, .assist.is-side .assist__type { flex: none; }
+}
+/* (while the side panel is open, the leaf and her notes over the page step aside) */
+html.assist-side .assist-dock, html.assist-side .assist-cap, html.assist-side .assist-tag { opacity: 0; visibility: hidden; pointer-events: none; }
+.assist-dock, .assist-cap { transition: opacity 0.3s, visibility 0.3s; }
+/* phone: the side panel is the full-screen chat (the ⤢ button does the same, so ◫ is not shown) */
+@media (max-width: 720px) {
+  .assist.is-side, .assist.is-side.is-docked, .assist.is-side.is-free, .assist.is-side.is-invite {
+    height: calc(100dvh - var(--kb, 0px) - 8px) !important; max-height: none !important; border-radius: 16px 16px 0 0;
+  }
+  .assist .assist__side { display: none; }
+}
+
+/* ── thinking: a ring in our greens turns round a pulsing core, and the words shimmer ── */
+.assist .assist__msg.assist__thinking, .assist .assist__msg.assist__thinking:nth-last-child(2) {
+  display: flex !important; align-items: center; gap: 10px; opacity: 1; padding: 2px 0; font-style: normal;
+  white-space: nowrap; overflow: hidden; max-width: 100%;
+}
+.assist__think-mark { position: relative; width: 22px; height: 22px; flex: none; }
+.assist__think-ring {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(200,238,98,0) 0deg, #c8ee62 110deg, #5ba829 230deg, rgba(54,114,25,0) 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  animation: assist-think-spin 0.9s linear infinite;
+}
+.assist__think-core {
+  position: absolute; inset: 6px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #d9f58a, #8cc21e 55%, #3d8a22);
+  box-shadow: 0 0 10px rgba(140,194,30,0.55);
+  animation: assist-think-pulse 1.2s ease-in-out infinite;
+}
+.assist__think-text {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  font-size: 0.86rem; font-weight: 500; letter-spacing: -0.005em;
+  background: linear-gradient(90deg, rgba(13,15,18,0.4) 0%, rgba(13,15,18,0.4) 38%, var(--leaf-ink, #367219) 50%, rgba(13,15,18,0.4) 62%, rgba(13,15,18,0.4) 100%);
+  background-size: 260% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: assist-shimmer 1.9s linear infinite;
+}
+@keyframes assist-think-spin { to { transform: rotate(360deg); } }
+@keyframes assist-think-pulse { 0%, 100% { transform: scale(0.72); opacity: 0.75; } 50% { transform: scale(1); opacity: 1; } }
+@keyframes assist-shimmer { from { background-position: 100% 0; } to { background-position: -160% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .assist__think-ring, .assist__think-core, .assist__think-text { animation: none; }
+  .assist__think-text { background: none; color: rgba(13,15,18,0.62); }
+}
+/* (in the message box the mic glows only when it is really on, not while she thinks) */
+.assist[data-voice="thinking"] .assist__type .assist__mic:not([aria-pressed="true"]) .assist__mic-ring { opacity: 0; animation: none; }
+
+/* ═══ 17 Dec (3): the side panel as its own column, not over the page ════════════════════════════════
+   On a window 1300 px wide or more, ◫ splits it like a browser's side panel: the chat takes a column down
+   the right, and the whole site (its header, menu, quick view, enquiry list) moves into the space left of
+   it, at least 900 px, so every page keeps its desktop layout. assistant.ts (syncSide) sets
+   html.assist-side and has the page re-measure itself. (A narrower window gets the floating panel.)
+   --vw is the site's width unit: 1% of the page's width. Every stylesheet sizes with it instead of vw
+   (17 Dec), so headings, the footer's wordmark, spacing and grids fit the page beside the chat. */
+:root { --vw: 1vw; }
+@media (min-width: 1300px) {
+  :root { --assist-side-w: 400px; }
+  html.assist-side { --vw: calc((100vw - var(--assist-side-w)) / 100); }
+  html.assist-side body { margin-right: var(--assist-side-w); }
+  html.assist-side :is(.nav, .menu, .loader, .qv) { right: var(--assist-side-w); }
+  html.assist-side .tray { left: calc(50% - var(--assist-side-w) / 2); }
+  html.assist-side .ab-rail { right: calc(var(--gutter) + var(--assist-side-w)); }
+  .assist.is-side, .assist.is-side.is-docked, .assist.is-side.is-free, .assist.is-side.is-invite {
+    left: auto !important; right: 0 !important; top: 0 !important; bottom: 0 !important;
+    width: var(--assist-side-w) !important; height: 100dvh !important;
+    padding: 18px 18px 16px 20px; border-radius: 0; z-index: 92;
+  }
+  .assist.is-side .assist__bg {
+    border-radius: 0;
+    background: linear-gradient(180deg, rgba(252,251,248,0.97), rgba(246,245,240,0.97));
+    box-shadow: inset 1px 0 0 rgba(13,15,18,0.1), -18px 0 40px -30px rgba(13,15,18,0.35);
+  }
+}
+
+/* links in her replies (assistant.ts wordInto): WhatsApp and Telegram as buttons, any other address as a link */
+.assist .assist__link { color: var(--a-green); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.assist .assist__linkbtn {
+  display: inline-flex; align-items: center; margin: 4px 0; padding: 7px 14px; border-radius: 999px;
+  font-size: 0.82rem; font-weight: 500; font-style: normal; line-height: 1.2; text-decoration: none; white-space: nowrap;
+  transition: filter 0.25s, transform 0.25s var(--ease);
+}
+.assist .assist__linkbtn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.assist .assist__linkbtn--wa { background: #25d366; color: #0b0e12; }
+.assist .assist__linkbtn--tg { background: #229ed9; color: #ffffff; }
+
+/* #179: her older replies keep their line breaks too (the rule that shows the whole conversation set them to
+   "normal" for every line but the last two) */
+.assist:is(.is-expanded, .is-side) .assist__msg--bot:not(:nth-last-child(-n+2)) { white-space: pre-line; }
+@media (max-width: 720px) {
+  .assist .assist__msg--bot:not(:nth-last-child(-n+2)) { white-space: pre-line; }
+}
+
+/* the chat's lines never squeeze to fit the box: the list scrolls instead (21 Dec: in the expanded chat the
+   thinking bubble, "Checking the aluminium container packing…", was squashed to a sliver at the bottom) */
+.assist__log > .assist__msg { flex-shrink: 0; }
+.assist .assist__msg.assist__thinking { min-height: 26px; white-space: normal; overflow: visible; }
+/* (a long step wraps onto a second line instead of being cut off with "…") */
+.assist__thinking .assist__think-text {
+  white-space: normal; line-height: 1.35; text-overflow: clip;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+}
+
+/* ── going from page to page, the chat stays where it is (21 Dec) ──
+   Each page is a new document; the browser holds the open chat and the leaf in place while the page
+   underneath changes (cross-document view transitions: Chrome, Edge, Safari; elsewhere the early restore
+   in AssistantPanel.tsx alone puts the chat back before the new page is drawn). The page itself changes
+   at once, as it always has. */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+.assist:not([hidden]) { view-transition-name: arifa-chat; }
+.assist-dock:not([hidden]) { view-transition-name: arifa-leaf; }
+::view-transition-group(arifa-chat), ::view-transition-group(arifa-leaf) { animation-duration: 0.01s; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+
+/* ══ 21 Dec: the status pill, the history, the growing message box, the answer while she works, her replies laid out ══ */
+
+/* her state, as a pill (it replaces the four dots): a green dot that breathes when she's online */
+.assist .assist__sub { gap: 0; letter-spacing: 0; text-transform: none; font-size: inherit; color: inherit; }
+.assist .assist__state {
+  display: inline-flex; align-items: center; gap: 6px; height: 21px; padding: 0 9px 0 8px; border-radius: 999px;
+  font: 600 10.5px/1 var(--f-sans, system-ui), system-ui, sans-serif; letter-spacing: 0.01em; text-transform: none; white-space: nowrap;
+  color: #2c6512; background: rgba(91,168,41,0.12); box-shadow: inset 0 0 0 1px rgba(91,168,41,0.24);
+  transition: background-color 0.3s, color 0.3s, box-shadow 0.3s;
+}
+.assist .assist__state::before {
+  content: ""; width: 7px; height: 7px; flex: none; border-radius: 50%; background: #3fa128;
+  animation: assist-live 2.4s ease-out infinite;
+}
+@keyframes assist-live { 0% { box-shadow: 0 0 0 0 rgba(63,161,40,0.5); } 70%, 100% { box-shadow: 0 0 0 6px rgba(63,161,40,0); } }
+.assist[data-conn="offline"] .assist__state { color: rgba(13,15,18,0.56); background: rgba(13,15,18,0.05); box-shadow: inset 0 0 0 1px rgba(13,15,18,0.1); }
+.assist[data-conn="offline"] .assist__state::before { background: #a7aca3; animation: none; }
+.assist[data-voice="thinking"] .assist__state::before { background: #8cc21e; animation: assist-blink 0.9s ease-in-out infinite; }
+.assist:is([data-voice="speaking"], [data-voice="listening"]) .assist__state { color: #ffffff; background: linear-gradient(135deg, #6cbb2c, #3d8f22); box-shadow: none; }
+.assist:is([data-voice="speaking"], [data-voice="listening"]) .assist__state::before { background: #e6ff9a; animation: assist-live-w 1.2s ease-out infinite; }
+@keyframes assist-live-w { 0% { box-shadow: 0 0 0 0 rgba(230,255,154,0.7); } 70%, 100% { box-shadow: 0 0 0 5px rgba(230,255,154,0); } }
+@keyframes assist-blink { 0%, 100% { opacity: 0.35; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1); } }
+html[lang='ar'] .assist .assist__state::after { content: "متصلة"; }
+html[lang='ar'] .assist[data-voice="thinking"] .assist__state::after { content: "تفكّر"; }
+html[lang='ar'] .assist[data-voice="listening"] .assist__state::after { content: "تستمع"; }
+html[lang='ar'] .assist[data-voice="speaking"] .assist__state::after { content: "تتحدث"; }
+@media (prefers-reduced-motion: reduce) { .assist .assist__state::before { animation: none !important; } }
+
+/* the history button, beside the side panel and expand buttons */
+.assist .assist__hist { width: 22px; height: 22px; flex: none; border-radius: 50%; display: grid; place-items: center; padding: 0; color: var(--a-mute); background: none; border: 0; cursor: pointer; transition: background-color 0.3s, color 0.3s; }
+.assist .assist__hist svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.assist .assist__hist:hover, .assist .assist__hist[aria-pressed="true"] { background: rgba(13,15,18,0.06); color: var(--a-green, var(--leaf-ink)); }
+.assist .assist__hist:focus-visible { outline: 2px solid var(--leaf); outline-offset: 2px; }
+@media (min-width: 721px) { .assist:is(.is-expanded, .is-side) .assist__hist { width: 32px; height: 32px; } }
+
+/* the history list: in place of the conversation while it is open */
+.assist .assist__history { display: none; }
+.assist.is-history .assist__history:not([hidden]) {
+  display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; gap: 10px; padding: 4px 2px 2px;
+  scrollbar-width: thin; scrollbar-color: rgba(13,15,18,0.2) transparent;
+}
+.assist.is-history :is(.assist__log, .assist__status, .assist__chips, .assist__voice, .assist__type) { display: none !important; }
+.assist__hist-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.assist .assist__history { font-family: var(--f-sans); }
+.assist__hist-title { margin: 0; font-family: var(--f-sans); font-size: 0.86rem; font-weight: 600; letter-spacing: 0; color: var(--a-text); }
+.assist__hist-new {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px 0 9px; border-radius: 999px; cursor: pointer;
+  font-family: var(--f-sans); font-size: 0.72rem; font-weight: 500; line-height: 1; letter-spacing: 0;
+  color: var(--a-text); background: rgba(255,255,255,0.75); border: 1px solid rgba(91,168,41,0.45); box-shadow: 0 1px 2px rgba(13,15,18,0.04);
+  transition: background-color 0.25s, border-color 0.25s, transform 0.25s;
+}
+.assist__hist-new::before {
+  content: ""; width: 12px; height: 12px; flex: none; background: var(--leaf);
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'><path d='M12 5v14M5 12h14'/></svg>") center / contain no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'><path d='M12 5v14M5 12h14'/></svg>") center / contain no-repeat;
+}
+.assist__hist-new:hover { background: rgba(140,194,30,0.16); border-color: rgba(91,168,41,0.6); transform: translateY(-1px); }
+.assist__hist-new:focus-visible, .assist__hist-item:focus-visible, .assist__hist-del:focus-visible { outline: 2px solid var(--leaf); outline-offset: 2px; }
+.assist__hist-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.assist__hist-row { display: flex; align-items: stretch; gap: 4px; }
+.assist__hist-item {
+  font-family: var(--f-sans);
+  flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 3px; align-items: center;
+  padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(13,15,18,0.08); background: rgba(255,255,255,0.72);
+  text-align: start; font: inherit; color: var(--a-text); cursor: pointer; transition: border-color 0.2s, background-color 0.2s;
+}
+.assist__hist-item:hover { border-color: rgba(91,168,41,0.55); background: #fff; }
+.assist__hist-item[aria-current="true"] { border-color: rgba(91,168,41,0.6); background: rgba(140,194,30,0.1); }
+.assist__hist-name { grid-column: 1; font-size: 0.82rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.assist__hist-meta { grid-column: 1; font-size: 0.72rem; color: rgba(13,15,18,0.5); }
+.assist__hist-now { grid-column: 2; grid-row: 1 / span 2; font-size: 0.66rem; font-weight: 600; color: #2c6512; background: rgba(91,168,41,0.14); padding: 3px 8px; border-radius: 999px; }
+.assist__hist-del { flex: none; width: 34px; border-radius: 10px; border: 0; background: none; color: rgba(13,15,18,0.4); cursor: pointer; display: grid; place-items: center; transition: background-color 0.2s, color 0.2s; }
+.assist__hist-del svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.assist__hist-del:hover { background: rgba(179,38,30,0.08); color: #b3261e; }
+.assist__hist-empty { margin: 14px 2px; font-size: 0.8rem; line-height: 1.5; color: rgba(13,15,18,0.55); }
+.assist__hist-foot { margin: auto 0 0; padding-top: 6px; font-size: 0.7rem; color: rgba(13,15,18,0.42); text-align: center; }
+
+/* where an earlier conversation picks up again */
+.assist .assist__log > .assist__divider { list-style: none; display: flex; align-items: center; gap: 10px; flex-shrink: 0; margin: 4px 0; font-size: 0.7rem; color: rgba(13,15,18,0.45); }
+.assist .assist__log > .assist__divider::before, .assist .assist__log > .assist__divider::after { content: ""; flex: 1; height: 1px; background: rgba(13,15,18,0.1); }
+
+/* the message box grows with what's typed (assistant.ts fitBox): five lines, then it scrolls */
+.assist .assist__type textarea {
+  flex: 1; min-width: 0; display: block; min-height: 38px; max-height: 132px; margin: 0; padding: 9px 0; border: 0; border-radius: 0;
+  background: none; outline: none; box-shadow: none; resize: none; overflow-y: hidden;
+  font: inherit; font-size: 0.88rem; line-height: 1.45; color: var(--a-text);
+  scrollbar-width: thin; scrollbar-color: rgba(13,15,18,0.2) transparent;
+}
+.assist .assist__type textarea::placeholder { color: rgba(13,15,18,0.42); }
+.assist .assist__type.is-tall { align-items: flex-end; border-radius: 22px; padding-top: 6px; padding-bottom: 6px; }
+@media (max-width: 720px) { .assist .assist__type textarea { font-size: 16px; } } /* (16px: iOS doesn't zoom in on it) */
+
+/* #6: while she answers, the next message waits in the box: Send is off until she has finished */
+.assist .assist__type .assist__send:disabled { background: rgba(13,15,18,0.16); color: rgba(255,255,255,0.95); cursor: not-allowed; filter: none; }
+.assist.is-answering .assist__type .assist__send:disabled svg { animation: assist-wait 1.4s ease-in-out infinite; }
+@keyframes assist-wait { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+.assist.is-nudge .assist__type .assist__send { animation: assist-nope 0.4s ease; }
+@keyframes assist-nope { 20% { transform: translateX(-3px); } 40% { transform: translateX(3px); } 60% { transform: translateX(-2px); } 80% { transform: translateX(2px); } }
+
+/* ── her replies, laid out (src/assistant/richText.ts) ── */
+.assist__msg .rx { display: block; }
+.assist__msg .rx > * { margin: 0 0 0.6em; }
+.assist__msg .rx > :last-child { margin-bottom: 0; }
+.assist__msg .rx-p { white-space: normal; }
+.assist__msg .rx-lead { font-weight: 600; margin-bottom: 0.4em; }
+.assist__msg .rx-list { padding-inline-start: 1.2em; display: grid; gap: 0.25em; }
+.assist__msg ul.rx-list { list-style: disc; } .assist__msg ol.rx-list { list-style: decimal; } /* (the log's own list-style: none would carry down) */
+.assist__msg .rx-list li { display: list-item; }
+.assist__msg .rx-list li::marker { color: var(--leaf); }
+.assist__msg .rx-kv {
+  display: grid; border-radius: 12px; overflow: hidden; background: rgba(255,255,255,0.78);
+  border: 1px solid rgba(13,15,18,0.08); box-shadow: 0 1px 2px rgba(13,15,18,0.04);
+}
+.assist__msg .rx-kv__row { display: grid; grid-template-columns: minmax(78px, 32%) minmax(0, 1fr); gap: 10px; padding: 7px 12px; align-items: baseline; }
+.assist__msg .rx-kv__row + .rx-kv__row { border-top: 1px solid rgba(13,15,18,0.06); }
+.assist__msg .rx-kv dt { font-family: var(--f-mono); font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.assist__msg .rx-kv dt .w.on { color: rgba(13,15,18,0.5); }
+.assist__msg .rx-kv dd { margin: 0; font-weight: 550; overflow-wrap: anywhere; }
+
+.assist__msg .rx-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.assist__msg .rx-b { font-weight: 650; }
+.assist__msg .rx-tok { overflow-wrap: anywhere; }
+.assist__msg .rx-tok--ref { font-family: var(--f-mono); font-size: 0.84em; padding: 1px 6px; border-radius: 6px; background: rgba(91,168,41,0.13); white-space: nowrap; }
+.assist .assist__msg .rx-tok--ref.on { color: #2c6512; }
+/* a product number: a small green tag (a link to its page; its name shows in the list under the reply) */
+.assist__msg .rx-tok--code {
+  display: inline-block; padding: 0 7px; border-radius: 6px; line-height: 1.5; white-space: nowrap; text-decoration: none;
+  font-weight: 650; font-variant-numeric: tabular-nums; background: rgba(91,168,41,0.13); box-shadow: inset 0 0 0 1px rgba(91,168,41,0.28);
+  transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+.assist .assist__msg .rx-tok--code.on { color: #2c6512; }
+.assist .assist__msg .rx-tok--code.on:hover { background: var(--leaf); color: #fff; box-shadow: none; }
+.assist__msg :is(.rx-tok--date, .rx-tok--money) { font-weight: 650; white-space: nowrap; }
+.assist__msg :is(.rx-tok--phone, .rx-tok--email) { font-weight: 600; padding: 0 5px; border-radius: 5px; background: rgba(13,15,18,0.05); }
+.assist__msg .rx-tok--phone { white-space: nowrap; }
+
+/* the visitor's own line: phone and e-mail picked out, and the details they shared, as a small card */
+.assist__msg--you .rx-you { white-space: pre-line; }
+.assist__msg--you :is(.rx-tok--phone, .rx-tok--email) { background: rgba(255,255,255,0.6); }
+.assist__msg--you .rx-mine { display: grid; gap: 3px; margin-top: 8px; padding-top: 7px; border-top: 1px dashed rgba(54,114,25,0.3); }
+.assist__msg--you .rx-mine__head { font-size: 0.66rem; font-weight: 600; color: #2c6512; display: inline-flex; align-items: center; gap: 5px; }
+.assist__msg--you .rx-mine__head::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: #3fa128 url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 12.5l4 4 8-9'/></svg>") center/9px no-repeat; }
+.assist__msg--you .rx-mine__row { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 8px; font-size: 0.8rem; }
+.assist__msg--you .rx-mine__k { font-family: var(--f-mono); font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(13,15,18,0.48); align-self: center; }
+.assist__msg--you .rx-mine__v { font-weight: 600; overflow-wrap: anywhere; }
+
+/* the small card shows an older line on one row: its parts sit inline there */
+@media (min-width: 721px) {
+  .assist:not(.is-expanded):not(.is-side) .assist__msg:nth-last-child(2) :is(.rx, .rx > *, .rx-kv__row, dt, dd, .rx-list li, .rx-mine) {
+    display: inline; margin: 0; padding: 0; border: 0; background: none; box-shadow: none;
+  }
+  .assist:not(.is-expanded):not(.is-side) .assist__msg:nth-last-child(2) :is(.rx-mine, .rx-prods) { display: none; }
+}
+
+/* ── her reply as a card (21 Dec, second pass): white, beside her leaf, so the page never shows through the
+   text; what she named and what she asks are parts of the card. The visitor's bubble stays as it is. ── */
+.assist:is(.is-expanded, .is-side) .assist__bg { background: linear-gradient(180deg, rgba(251,251,249,0.97), rgba(246,245,241,0.96)); }
+@media (max-width: 720px) { .assist .assist__bg { background: rgba(248,247,244,0.98); } }
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--bot:not(.assist__thinking) {
+  position: relative; width: fit-content; max-width: calc(100% - 38px); margin-inline-start: 38px; padding: 12px 15px;
+  border-radius: 16px; border-start-start-radius: 4px; background: #ffffff; border: 1px solid rgba(13,15,18,0.07);
+  box-shadow: 0 1px 2px rgba(13,15,18,0.04), 0 12px 30px -20px rgba(20,45,10,0.4);
+  font-size: 0.9rem; line-height: 1.6; white-space: normal; overflow: visible;
+}
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--bot:not(.assist__thinking)::before {
+  content: ""; position: absolute; inset-inline-start: -38px; top: 0; width: 28px; height: 28px; border-radius: 50%;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20.7 24'><g fill='white'><path d='M18.9 13.6L18.0 12.4L17.0 11.5L15.6 10.4L11.7 8.3L10.8 7.6L9.9 6.7L9.3 5.7L8.6 3.8L8.5 2.5L8.5 1.7L8.7 1.0L8.9 1.1L10.5 2.8L11.7 3.7L15.2 5.9L17.0 7.5L18.2 9.4L18.7 10.8L19.0 12.5L19.0 13.6Z'/><path d='M19.3 19.2L18.0 17.7L16.9 16.9L14.9 16.1L8.6 14.1L7.1 13.4L6.0 12.5L4.9 11.4L4.2 10.2L3.6 8.6L3.4 7.5L3.4 6.5L3.6 6.6L4.3 7.4L6.3 8.5L8.1 9.3L12.4 10.5L14.6 11.6L15.7 12.3L17.4 13.9L18.4 15.4L19.2 17.3L19.5 18.9L19.5 19.2Z'/><path d='M19.4 22.9L17.6 21.8L15.8 21.1L13.5 20.7L9.4 20.4L7.5 20.2L6.3 19.8L5.3 19.4L4.1 18.6L3.2 17.6L2.7 16.8L1.5 14.4L1.0 12.7L1.2 12.7L2.4 13.5L3.6 14.1L5.1 14.7L7.1 15.4L14.0 17.1L16.0 18.1L17.6 19.3L18.6 20.5L19.4 22.0L19.7 22.8L19.7 23.0Z'/></g></svg>") center / 14px no-repeat, linear-gradient(135deg, #9fd12e, #3d8f22);
+  box-shadow: 0 2px 8px -2px rgba(61,143,34,0.55);
+}
+/* (one leaf for a run of her lines) */
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--bot:not(.assist__thinking) + .assist__msg--bot:not(.assist__thinking)::before { visibility: hidden; }
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--bot .rx > * { margin-bottom: 0.7em; }
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--bot .rx > :last-child { margin-bottom: 0; }
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--bot .rx-kv { background: #fafaf7; box-shadow: none; }
+
+/* the products she named: a short list in the card, each a way to its page */
+.assist__msg .rx-prods { display: grid; gap: 2px; padding-top: 0.75em; border-top: 1px solid rgba(13,15,18,0.07); }
+.assist__msg .rx-prods__head { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.02em; }
+.assist .assist__msg .rx-prods__head.on { color: rgba(13,15,18,0.52); }
+.assist__msg .rx-prods__head::before {
+  content: ""; width: 13px; height: 13px; background: var(--leaf);
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'><path d='M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z'/><path d='M3.5 7.5 12 12l8.5-4.5M12 12v9'/></svg>") center / contain no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'><path d='M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z'/><path d='M3.5 7.5 12 12l8.5-4.5M12 12v9'/></svg>") center / contain no-repeat;
+}
+.assist__msg .rx-prod { display: flex; align-items: center; gap: 11px; margin: 0 -7px; padding: 6px 7px; border-radius: 10px; text-decoration: none; transition: background-color 0.2s; }
+.assist .assist__msg .rx-prod.w { color: rgba(13,15,18,0.3); }
+.assist .assist__msg .rx-prod.w.on { color: var(--a-text); }
+.assist__msg .rx-prod:hover { background: rgba(140,194,30,0.1); }
+.assist__msg .rx-prod:focus-visible { outline: 2px solid var(--leaf); outline-offset: 1px; }
+.assist__msg .rx-prod__code { flex: none; min-width: 64px; padding: 3px 8px; border-radius: 7px; text-align: center; font-weight: 700; font-size: 0.78rem; font-variant-numeric: tabular-nums; color: #2c6512; background: rgba(91,168,41,0.13); }
+.assist__msg .rx-prod__text { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.assist__msg .rx-prod__name { font-size: 0.84rem; font-weight: 550; }
+.assist__msg .rx-prod__pack { font-size: 0.72rem; font-weight: 500; opacity: 0.55; white-space: nowrap; }
+.assist__msg .rx-prod__go { flex: none; width: 15px; height: 15px; fill: none; stroke: var(--leaf); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: 0.55; transition: transform 0.2s, opacity 0.2s; }
+.assist__msg .rx-prod:hover .rx-prod__go { opacity: 1; transform: translateX(2px); }
+html[lang='ar'] .assist__msg .rx-prod__go { transform: scaleX(-1); }
+html[lang='ar'] .assist__msg .rx-prod:hover .rx-prod__go { transform: scaleX(-1) translateX(2px); }
+
+/* her question: the foot of the card, so it's clear what to answer */
+.assist__msg .rx-ask { position: relative; font-weight: 550; padding-inline-start: 26px; }
+.assist .assist__msg .rx-ask .w.on { color: #23540f; }
+.assist__msg .rx-ask::before {
+  content: ""; position: absolute; inset-inline-start: 0; top: 0.2em; width: 17px; height: 17px; border-radius: 50%; background: var(--leaf);
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 2a10 10 0 0 0-8.7 14.9L2 22l5.2-1.3A10 10 0 1 0 12 2zm0 15.6a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4zm1.3-5.1v.9h-2.4v-1.2c0-1.3.9-2 1.6-2.5.6-.4 1-.7 1-1.3 0-.7-.6-1.2-1.5-1.2-.9 0-1.5.5-1.7 1.3l-2.2-.9C8.6 5.8 10 4.8 12 4.8c2.3 0 3.9 1.3 3.9 3.2 0 1.6-1 2.4-1.8 3-.5.4-.8.7-.8 1.5z'/></svg>") center / contain no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 2a10 10 0 0 0-8.7 14.9L2 22l5.2-1.3A10 10 0 1 0 12 2zm0 15.6a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4zm1.3-5.1v.9h-2.4v-1.2c0-1.3.9-2 1.6-2.5.6-.4 1-.7 1-1.3 0-.7-.6-1.2-1.5-1.2-.9 0-1.5.5-1.7 1.3l-2.2-.9C8.6 5.8 10 4.8 12 4.8c2.3 0 3.9 1.3 3.9 3.2 0 1.6-1 2.4-1.8 3-.5.4-.8.7-.8 1.5z'/></svg>") center / contain no-repeat;
+}
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--bot .rx > .rx-ask:last-child {
+  margin: 0.85em -15px -12px; padding: 11px 15px 12px 41px; border-top: 1px solid rgba(91,168,41,0.16);
+  border-radius: 0 0 15px 15px; background: linear-gradient(180deg, #f5faee, #eef6e2);
+}
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--bot .rx > .rx-ask:last-child::before { inset-inline-start: 15px; top: calc(11px + 0.2em); }
+html[dir='rtl'] .assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--bot .rx > .rx-ask:last-child { padding: 11px 41px 12px 15px; }
+/* (the small card keeps to her words: the product list waits for the bigger chat) */
+@media (min-width: 721px) {
+  .assist:not(.is-expanded):not(.is-side) .assist__msg--bot .rx-prods { display: none; }
+}
+/* (a reply with a details card or a product list takes the chat's width, so an e-mail never breaks) */
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--bot:not(.assist__thinking):has(.rx-kv, .rx-prods) { width: calc(100% - 38px); }
+.assist__msg .rx-kv :is(.rx-tok--phone, .rx-tok--email) { padding: 0; background: none; }
+.assist__msg .rx-kv dd { overflow-wrap: break-word; }
+
+/* ── the site's own hover on the assistant's pills (21 Dec): as "عربي" and "Request a quote" in the header
+   (base.css .btn): the fill rises from below and the label rolls up. The suggestions, New chat, and the
+   WhatsApp / Telegram buttons (those rise to a deeper shade of their own colour) ── */
+.assist :is(.assist__chip, .assist__hist-new, .assist__linkbtn, .assist__wa) {
+  position: relative; isolation: isolate; overflow: hidden; transform: none;
+  transition: color 0.5s var(--ease), border-color 0.5s var(--ease), background-color 0.5s var(--ease);
+}
+.assist :is(.assist__chip, .assist__hist-new, .assist__linkbtn, .assist__wa)::after {
+  content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: var(--leaf-hi); transform: translateY(101%); transition: transform 0.6s var(--ease);
+}
+.assist :is(.assist__chip, .assist__hist-new, .assist__linkbtn, .assist__wa):is(:hover, :focus-visible)::after { transform: translateY(0); }
+.assist :is(.assist__chip, .assist__hist-new):hover { color: var(--ink); border-color: var(--leaf-hi); background: rgba(255,255,255,0.65); transform: none; }
+.assist :is(.assist__chip, .assist__hist-new):hover::before { background: var(--ink); }
+.assist .assist__linkbtn:hover { filter: none; transform: none; }
+.assist :is(.assist__linkbtn--wa, .assist__wa)::after { background: #1aa955; }
+.assist .assist__wa:hover { filter: none; transform: none; }
+.assist .assist__linkbtn--tg::after { background: #1a7fb0; }
+.assist :is(.assist__chip, .assist__hist-new, .assist__linkbtn, .assist__wa):is(:hover, :focus-visible) .btn__text::before,
+.assist :is(.assist__chip, .assist__hist-new, .assist__linkbtn, .assist__wa):is(:hover, :focus-visible) .btn__text::after { transform: translateY(-100%); }
+@media (prefers-reduced-motion: reduce) {
+  .assist :is(.assist__chip, .assist__hist-new, .assist__linkbtn, .assist__wa)::after,
+  .assist :is(.assist__chip, .assist__hist-new, .assist__linkbtn, .assist__wa) .btn__text::before,
+  .assist :is(.assist__chip, .assist__hist-new, .assist__linkbtn, .assist__wa) .btn__text::after { transition: none; }
+}
+/* the WhatsApp way through stands on its own under her line, not in a card of its own */
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--bot:has(> .assist__wa:only-child) {
+  width: auto; padding: 0; margin-top: -4px; background: none; border: 0; box-shadow: none;
+}
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--bot:has(> .assist__wa:only-child)::before { display: none; }
+
+/* ── the visitor's own message (22 Dec, third pass): a light bubble, opaque, so nothing of the glass or
+   the page shows through it (the first tint looked dull and olive because it let both through): a fresh
+   light green, a crisp edge, dark words. Colours in the variables, to tune in one place. ── */
+.assist {
+  --you-bg: linear-gradient(180deg, #f1f9e8 0%, #e8f5da 100%);
+  --you-edge: #cbe5ad;
+  --you-ink: #172a0f;
+  --you-soft: #3e6a24;
+}
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--you,
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--you:nth-last-child(2) {
+  align-self: flex-end; max-width: 82%; padding: 10px 14px; border: 0;
+  border-radius: 16px; border-end-end-radius: 4px;
+  font-size: 0.9rem; line-height: 1.55; font-style: normal; color: var(--you-ink);
+  background: var(--you-bg);
+  box-shadow: inset 0 0 0 1px var(--you-edge), 0 1px 2px rgba(40,90,20,0.06), 0 10px 24px -18px rgba(40,90,20,0.35);
+}
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--you::before { content: none; }
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__msg--you.is-live { opacity: 0.8; }
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__msg--you.is-live::after { color: var(--leaf); }
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__msg--you :is(.rx-tok--phone, .rx-tok--email) {
+  color: var(--you-ink); background: #ffffff; box-shadow: inset 0 0 0 1px var(--you-edge);
+}
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__msg--you .rx-mine { border-top: 1px solid var(--you-edge); }
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__msg--you .rx-mine__head { color: var(--you-soft); }
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__msg--you .rx-mine__k { color: rgba(23,42,15,0.55); }
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__msg--you .rx-mine__v { color: var(--you-ink); }
+
+/* ══ 22 Dec: the classic Arifa look for the chat, as the site's own pages: paper and ink, hairline rules,
+   small mono labels; green only where it means something (her state, a tick, a link). Later than all of
+   the above, so it decides. ══ */
+.assist {
+  --you-bg: #e3e1d8; /* warm stone: the site's paper, a step deeper (chosen 22 Dec) */
+  --you-edge: rgba(11,14,18,0.08);
+  --you-ink: var(--ink);
+  --you-soft: var(--leaf-ink);
+  --rx-rule: rgba(11,14,18,0.1);
+  --rx-paper: #f4f3ef;
+}
+/* the panel: paper, not tinted glass */
+.assist:is(.is-expanded, .is-side) .assist__bg { background: rgba(244,243,239,0.98); }
+@media (max-width: 720px) { .assist .assist__bg { background: #f4f3ef; } }
+
+/* the visitor: warm stone (the paper, a step deeper), ink words, the faintest edge */
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--you,
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--you:nth-last-child(2) {
+  background: var(--you-bg); color: var(--you-ink);
+  box-shadow: inset 0 0 0 1px var(--you-edge);
+}
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__msg--you :is(.rx-tok--phone, .rx-tok--email) { background: rgba(255,255,255,0.7); box-shadow: none; }
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__msg--you .rx-mine { border-top: 1px solid rgba(11,14,18,0.14); }
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__msg--you .rx-mine__head { font-family: var(--f-mono); font-size: 0.6rem; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(11,14,18,0.72); }
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__msg--you .rx-mine__k { color: rgba(11,14,18,0.5); }
+
+/* her answer: a white sheet with a hairline edge, no heavy shadow */
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--bot:not(.assist__thinking) {
+  border: 1px solid var(--rx-rule); box-shadow: 0 1px 2px rgba(11,14,18,0.04);
+}
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--bot:has(> .assist__wa:only-child) { border: 0; box-shadow: none; }
+/* labels as the site writes them: small mono capitals */
+.assist__msg .rx-prods__head { font-family: var(--f-mono); font-size: 0.6rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+.assist__msg .rx-prods { border-top: 1px solid var(--rx-rule); }
+/* a product number, a reference: ink on paper, in the site's mono, not green */
+.assist__msg .rx-tok--code { font-family: var(--f-mono); font-size: 0.82em; font-weight: 600; background: var(--rx-paper); box-shadow: inset 0 0 0 1px var(--rx-rule); }
+.assist .assist__msg .rx-tok--code.on { color: var(--ink); }
+.assist .assist__msg .rx-tok--code.on:hover { background: var(--leaf-hi); color: var(--ink); box-shadow: none; }
+.assist__msg .rx-tok--ref { background: var(--rx-paper); box-shadow: inset 0 0 0 1px var(--rx-rule); }
+.assist .assist__msg .rx-tok--ref.on { color: var(--ink); }
+.assist__msg .rx-prod__code { font-family: var(--f-mono); font-weight: 600; color: var(--ink); background: var(--rx-paper); box-shadow: inset 0 0 0 1px var(--rx-rule); }
+.assist__msg .rx-prod:hover { background: var(--rx-paper); }
+.assist__msg .rx-prod__go { stroke: var(--ink); opacity: 0.4; }
+.assist__msg .rx-kv { background: var(--rx-paper); border-color: var(--rx-rule); }
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--bot .rx-kv { background: var(--rx-paper); }
+.assist__msg .rx-list li::marker { color: var(--ink); }
+/* her question: the foot of the sheet, ruled off, in ink; the small leaf mark stays */
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--bot .rx > .rx-ask:last-child {
+  background: var(--rx-paper); border-top: 1px solid var(--rx-rule);
+}
+.assist .assist__msg .rx-ask .w.on { color: var(--ink); }
+.assist__msg .rx-ask { font-weight: 550; }
+
+/* ── a bigger name in the chat's header (22 Dec): "ARIFA" only; the leaf, the state and the buttons keep their size ── */
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__name { font-size: 0.86rem; font-weight: 600; letter-spacing: 0.2em; }
+
+/* ══ 22 Dec (evening): the chat as its own surface, apart from the page. The page is paper with white cards;
+   the chat is white, with a clear edge and shadow, and her answers are soft grey sheets, so they never read
+   as the site's own cards. The visitor's message back to the fresh light green (option A). ══ */
+.assist {
+  --rx-paper: #ffffff;          /* (tags, tables and her question sit white on her grey sheet) */
+  --rx-sheet: #f5f4f0;
+  --you-bg: linear-gradient(180deg, #f1f9e8 0%, #e8f5da 100%);
+  --you-edge: #cbe5ad;
+  --you-ink: #172a0f;
+  --you-soft: #3e6a24;
+}
+.assist:is(.is-expanded, .is-side) .assist__bg { background: #ffffff; box-shadow: 0 0 0 1px rgba(11,14,18,0.08), 0 28px 70px -28px rgba(11,14,18,0.45); }
+.assist.is-side .assist__bg { box-shadow: -1px 0 0 0 rgba(11,14,18,0.1), -24px 0 60px -30px rgba(11,14,18,0.4); }
+@media (max-width: 720px) { .assist .assist__bg { background: #ffffff; } }
+/* her answer: a soft grey sheet on the white chat */
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--bot:not(.assist__thinking) {
+  background: var(--rx-sheet); border: 1px solid rgba(11,14,18,0.06); box-shadow: none;
+}
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--bot:has(> .assist__wa:only-child) { background: none; border: 0; }
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--bot .rx-kv { background: #ffffff; }
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--bot .rx > .rx-ask:last-child { background: #ffffff; }
+.assist__msg .rx-prod:hover { background: #ffffff; }
+
+/* the visitor: the fresh light green, opaque, a green edge, dark words */
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--you,
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--you:nth-last-child(2) {
+  background: var(--you-bg); color: var(--you-ink);
+  box-shadow: inset 0 0 0 1px var(--you-edge), 0 1px 2px rgba(40,90,20,0.06), 0 10px 24px -18px rgba(40,90,20,0.35);
+}
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--you :is(.rx-tok--phone, .rx-tok--email) {
+  color: var(--you-ink); background: #ffffff; box-shadow: inset 0 0 0 1px var(--you-edge); padding: 0 5px; border-radius: 5px; font-weight: 600;
+}
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--you .rx-mine { border-top: 1px solid var(--you-edge); }
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--you .rx-mine__head {
+  font-family: var(--f-sans); font-size: 0.68rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--you-soft);
+}
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--you .rx-mine__head::before { background-color: #3fa128; }
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--you .rx-mine__k { color: rgba(23,42,15,0.55); }
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--you .rx-mine__v { color: var(--you-ink); }
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--you ::selection { background: rgba(140,194,30,0.4); color: var(--you-ink); }
+
+/* ══ 22 Dec: her state as a quiet line (a dot and a word, no pill), and her thinking as a turning sparkle
+   that steps through its shapes (✢ ✳ ✶ ✻ ✽), the word swept by a soft light. The same sparkle leads the
+   thinking line in the conversation. (Text forms of the glyphs, \FE0E, so they never show as emoji.) ══ */
+.assist .assist__sub .assist__state {
+  height: auto; padding: 0; gap: 7px; background: none; box-shadow: none;
+  font: 500 12px/1 var(--f-sans); letter-spacing: 0; text-transform: none; color: rgba(11,14,18,0.6);
+}
+.assist .assist__sub .assist__state::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%; background: #3fa128;
+  animation: arifa-live 2.6s ease-out infinite;
+}
+@keyframes arifa-live { 0% { box-shadow: 0 0 0 0 rgba(63,161,40,0.45); } 70%, 100% { box-shadow: 0 0 0 7px rgba(63,161,40,0); } }
+.assist[data-conn="offline"] .assist__sub .assist__state { color: rgba(11,14,18,0.45); }
+.assist[data-conn="offline"] .assist__sub .assist__state::before { background: #b6bab2; animation: none; box-shadow: none; }
+.assist:is([data-voice="speaking"], [data-voice="listening"]) .assist__sub .assist__state { color: var(--leaf-ink); background: none; }
+.assist:is([data-voice="speaking"], [data-voice="listening"]) .assist__sub .assist__state::before { background: #3fa128; animation-duration: 1.1s; }
+
+/* thinking: the sparkle and the swept word */
+.assist[data-voice="thinking"] .assist__sub .assist__state::before,
+.assist__spark::before {
+  content: "\2722\FE0E"; display: inline-block; width: auto; height: auto; border-radius: 0; background: none; box-shadow: none;
+  font-family: "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", "DejaVu Sans", sans-serif; font-style: normal;
+  font-size: 15px; line-height: 1; color: var(--leaf);
+  animation: arifa-spark-shape 1.5s steps(1, end) infinite, arifa-spark-turn 3s ease-in-out infinite;
+}
+@keyframes arifa-spark-shape {
+  0% { content: "\2722\FE0E"; } 20% { content: "\2733\FE0E"; } 40% { content: "\2736\FE0E"; }
+  60% { content: "\273B\FE0E"; } 80% { content: "\273D\FE0E"; } 100% { content: "\2722\FE0E"; }
+}
+@keyframes arifa-spark-turn { 0% { transform: rotate(0deg) scale(0.92); } 50% { transform: rotate(180deg) scale(1.08); } 100% { transform: rotate(360deg) scale(0.92); } }
+.assist[data-voice="thinking"] .assist__sub .assist__state::after,
+.assist .assist__thinking .assist__think-text {
+  color: transparent; -webkit-text-fill-color: transparent;
+  background: linear-gradient(90deg, rgba(11,14,18,0.5) 0%, rgba(11,14,18,0.5) 38%, #3d8f22 50%, rgba(11,14,18,0.5) 62%, rgba(11,14,18,0.5) 100%);
+  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text;
+  animation: arifa-sweep 1.8s linear infinite;
+}
+@keyframes arifa-sweep { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+/* in the conversation: the sparkle in place of the old ring */
+.assist .assist__thinking .assist__think-mark { width: 22px; height: 22px; display: grid; place-items: center; }
+.assist .assist__thinking .assist__spark { font-style: normal; display: grid; place-items: center; }
+.assist .assist__thinking .assist__spark::before { font-size: 18px; }
+@media (prefers-reduced-motion: reduce) {
+  .assist .assist__sub .assist__state::before, .assist__spark::before,
+  .assist[data-voice="thinking"] .assist__sub .assist__state::after, .assist .assist__thinking .assist__think-text { animation: none !important; }
+  .assist[data-voice="thinking"] .assist__sub .assist__state::before, .assist__spark::before { content: "\273B\FE0E"; }
+  .assist[data-voice="thinking"] .assist__sub .assist__state::after, .assist .assist__thinking .assist__think-text { color: rgba(11,14,18,0.6); -webkit-text-fill-color: currentColor; background: none; }
+}
+
+/* ══ 22 Dec: the suggestions as one tidy row. No dots: each button carries a small arrow (ask this), the
+   quote is the one lime button (like the active filter on the products page), and buttons that don't fit
+   slide sideways under a soft edge fade instead of wrapping onto a ragged second line. ══ */
+.assist .assist__chips {
+  flex-wrap: nowrap; gap: 6px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+  scrollbar-width: none; padding: 2px 1px 3px; scroll-padding-inline: 1px;
+  --fade-l: 0px; --fade-r: 0px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
+          mask-image: linear-gradient(90deg, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
+}
+.assist .assist__chips::-webkit-scrollbar { display: none; }
+.assist .assist__chips.has-more { --fade-r: 36px; }
+.assist .assist__chips.has-before { --fade-l: 24px; }
+html[dir='rtl'] .assist .assist__chips.has-more { --fade-r: 0px; --fade-l: 36px; }
+html[dir='rtl'] .assist .assist__chips.has-before { --fade-r: 24px; }
+.assist .assist__chip {
+  flex: none; white-space: nowrap; gap: 6px; height: 30px; padding: 0 10px 0 13px;
+  font: 500 12.5px/1 var(--f-sans); letter-spacing: -0.005em; color: var(--ink);
+  background: #fff; border: 1px solid rgba(11,14,18,0.12); box-shadow: 0 1px 2px rgba(11,14,18,0.04);
+}
+.assist .assist__chip::before { content: none; }
+.assist .assist__chip-go { width: 11px; height: 11px; flex: none; color: var(--leaf); transition: transform 0.45s var(--ease), color 0.3s; }
+.assist .assist__chip:is(:hover, :focus-visible) { background: #fff; border-color: var(--leaf-hi); color: var(--ink); }
+.assist .assist__chip:is(:hover, :focus-visible) .assist__chip-go { color: var(--ink); transform: translate(1px, -1px); }
+html[dir='rtl'] .assist .assist__chip-go { transform: scaleX(-1); }
+html[dir='rtl'] .assist .assist__chip:is(:hover, :focus-visible) .assist__chip-go { transform: scaleX(-1) translate(1px, -1px); }
+/* the quote: lime, its fill rising in ink on hover */
+.assist .assist__chip[data-kind="quote"] {
+  background: var(--leaf-hi); border-color: var(--leaf-hi); color: var(--ink); font-weight: 600;
+  box-shadow: 0 6px 16px -10px rgba(91,168,41,0.7);
+}
+.assist .assist__chip[data-kind="quote"] .assist__chip-go { color: var(--ink); }
+.assist .assist__chip[data-kind="quote"]::after { background: var(--ink); }
+.assist .assist__chip[data-kind="quote"]:is(:hover, :focus-visible) { background: var(--leaf-hi); border-color: var(--ink); color: #fff; }
+.assist .assist__chip[data-kind="quote"]:is(:hover, :focus-visible) .assist__chip-go { color: var(--leaf-hi); }
+
+/* ══ 22 Dec: no thinking in the header: it keeps saying Online while she answers
+   (the sparkle lives only in the thinking line in the conversation) ══ */
+.assist[data-voice="thinking"] .assist__sub .assist__state::before {
+  content: ""; display: block; width: 7px; height: 7px; border-radius: 50%; background: #3fa128; font-size: 0;
+  animation: arifa-live 2.6s ease-out infinite; transform: none;
+}
+.assist[data-voice="thinking"] .assist__sub .assist__state::after {
+  content: "Online"; color: inherit; -webkit-text-fill-color: currentColor; background: none; animation: none;
+}
+html[lang='ar'] .assist[data-voice="thinking"] .assist__sub .assist__state::after { content: "متصلة"; }
+
+/* ══ 22 Dec: no status in the header. It lives as a small dot on her leaf avatar (green, softly pulsing,
+   when online; grey when offline). The word stays in the header for screen readers only. ══ */
+.assist .assist__sub .assist__state {
+  position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important;
+  overflow: hidden !important; clip: rect(0 0 0 0) !important; clip-path: inset(50%) !important; white-space: nowrap !important; border: 0 !important;
+}
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--bot:not(.assist__thinking)::after {
+  content: ""; position: absolute; inset-inline-start: -18px; top: 19px; width: 9px; height: 9px; border-radius: 50%;
+  background: #3fa128; border: 2px solid #fff; box-sizing: border-box; pointer-events: none;
+  animation: arifa-live 2.6s ease-out infinite;
+}
+.assist[data-conn="offline"]:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--bot:not(.assist__thinking)::after {
+  background: #b6bab2; animation: none;
+}
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--bot:not(.assist__thinking) + .assist__msg--bot:not(.assist__thinking)::after { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .assist:is(.is-expanded, .is-side, .is-roomy) .assist__log > .assist__msg--bot:not(.assist__thinking)::after { animation: none; }
+}
+
+/* ══ 22 Dec: three suggestions, no sliding: they share the line (and wrap, never scroll, if it is ever too narrow) ══ */
+.assist .assist__chips { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+.assist .assist__chip { padding: 0 10px 0 12px; }
+/* (the small card: a little tighter, no arrows, so the three still share one line) */
+.assist:not(.is-expanded):not(.is-side):not(.is-roomy) .assist__chips { gap: 5px; flex-wrap: nowrap; }
+.assist:not(.is-expanded):not(.is-side):not(.is-roomy) .assist__chip { height: 28px; padding: 0 9px; font-size: 11.5px; }
+.assist:not(.is-expanded):not(.is-side):not(.is-roomy) .assist__chip-go { display: none; }
+
+/* ══ 22 Dec (night): her thinking as glass orbs. Three see-through circles in the leaf greens drift apart and
+   melt back together while the cluster turns, two tiny glints twinkle on them, and the words shimmer green. ══ */
+.assist .assist__thinking .assist__think-mark { width: 30px; height: 30px; display: grid; place-items: center; overflow: visible; }
+.assist__orbs { position: relative; width: 30px; height: 30px; animation: orbs-turn 7s linear infinite; }
+.assist__orbs i {
+  position: absolute; left: 50%; top: 50%; width: 17px; height: 17px; margin: -8.5px 0 0 -8.5px; border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, rgba(255,255,255,0.95) 0 14%, rgba(214,240,150,0.55) 38%, rgba(140,194,30,0.28) 62%, rgba(54,114,25,0.16) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.7), inset 0 -2px 4px rgba(54,114,25,0.25), 0 0 0 0.5px rgba(91,168,41,0.35), 0 0 10px rgba(140,194,30,0.45);
+  mix-blend-mode: multiply;
+  animation: orbs-drift 2.4s ease-in-out infinite;
+}
+.assist__orbs i:nth-child(1) { --a: 0deg; }
+.assist__orbs i:nth-child(2) { --a: 120deg; animation-delay: -0.8s; background: radial-gradient(circle at 34% 30%, rgba(255,255,255,0.95) 0 14%, rgba(200,238,98,0.55) 38%, rgba(91,168,41,0.3) 62%, rgba(35,137,63,0.18) 100%); }
+.assist__orbs i:nth-child(3) { --a: 240deg; animation-delay: -1.6s; background: radial-gradient(circle at 34% 30%, rgba(255,255,255,0.95) 0 14%, rgba(236,248,206,0.6) 38%, rgba(160,210,80,0.3) 62%, rgba(11,58,139,0.12) 100%); }
+@keyframes orbs-drift {
+  0%, 100% { transform: rotate(var(--a)) translateY(-3px) rotate(calc(-1 * var(--a))) scale(0.92); }
+  50%      { transform: rotate(var(--a)) translateY(-7px) rotate(calc(-1 * var(--a))) scale(1.06); }
+}
+@keyframes orbs-turn { to { transform: rotate(360deg); } }
+/* the glints: tiny four-point stars that flash on the glass */
+.assist__orbs b {
+  position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; pointer-events: none;
+  background: radial-gradient(circle, #fff 0 18%, rgba(255,255,255,0) 60%);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  filter: drop-shadow(0 0 2px rgba(200,238,98,0.9));
+  opacity: 0; animation: orbs-glint 2.2s ease-in-out infinite;
+}
+.assist__orbs b:nth-of-type(1) { left: 28%; top: 26%; }
+.assist__orbs b:nth-of-type(2) { left: 72%; top: 64%; animation-delay: -1.1s; animation-duration: 2.6s; }
+@keyframes orbs-glint { 0%, 55%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); } 70% { opacity: 1; transform: scale(1.2) rotate(45deg); } 85% { opacity: 0; transform: scale(0.5) rotate(90deg); } }
+/* the words: a slow green shimmer through ink */
+.assist .assist__thinking .assist__think-text {
+  font-weight: 500;
+  background: linear-gradient(90deg, rgba(11,14,18,0.55) 0%, rgba(11,14,18,0.55) 30%, #367219 42%, #8cc21e 50%, #367219 58%, rgba(11,14,18,0.55) 70%, rgba(11,14,18,0.55) 100%);
+  background-size: 260% 100%; -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent;
+  animation: arifa-sweep 2.4s linear infinite;
+}
+.assist .assist__msg.assist__thinking { gap: 10px; align-items: center; }
+@media (prefers-reduced-motion: reduce) {
+  .assist__orbs, .assist__orbs i, .assist__orbs b, .assist .assist__thinking .assist__think-text { animation: none !important; }
+  .assist__orbs i { transform: rotate(var(--a)) translateY(-5px) rotate(calc(-1 * var(--a))); }
+}
+
+/* the small card: solid, so nothing on the page shows through it, and the voice line only during a call */
+.assist:not(.is-expanded):not(.is-side) .assist__bg {
+  background: #ffffff; -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: 0 0 0 1px rgba(11,14,18,0.08), 0 24px 60px -24px rgba(11,14,18,0.45), 0 2px 10px -4px rgba(11,14,18,0.12);
+}
+.assist:not([data-voice="speaking"]):not([data-voice="listening"]) .assist__bg::before { display: none; }
+/* (the buttons never push the card wider: as a last resort they take a second line) */
+.assist .assist__chips { min-width: 0; max-width: 100%; }
+.assist:not(.is-expanded):not(.is-side):not(.is-roomy) .assist__chips { flex-wrap: wrap; }
+.assist:not(.is-expanded):not(.is-side):not(.is-roomy) .assist__chips { gap: 4px; padding-inline: 0; }
+.assist:not(.is-expanded):not(.is-side):not(.is-roomy) .assist__chip { padding: 0 8px; }
+
+/* ══ 22 Dec: the orbs in the deep greens (a small gloss kept so they still read as glass) ══ */
+.assist__orbs i {
+  background: radial-gradient(circle at 34% 30%, rgba(255,255,255,0.85) 0 9%, rgba(91,168,41,0.78) 30%, rgba(54,114,25,0.78) 62%, rgba(27,74,14,0.85) 100%);
+  box-shadow: inset 0 0 0 1px rgba(200,238,98,0.45), inset 0 -2px 4px rgba(10,40,5,0.35), 0 0 0 0.5px rgba(27,74,14,0.6), 0 2px 6px -1px rgba(27,74,14,0.45);
+  mix-blend-mode: normal; opacity: 0.88;
+}
+.assist__orbs i:nth-child(2) { background: radial-gradient(circle at 34% 30%, rgba(255,255,255,0.85) 0 9%, rgba(118,176,30,0.8) 30%, rgba(61,128,22,0.8) 62%, rgba(30,82,15,0.88) 100%); }
+.assist__orbs i:nth-child(3) { background: radial-gradient(circle at 34% 30%, rgba(255,255,255,0.85) 0 9%, rgba(70,150,40,0.8) 30%, rgba(35,110,40,0.8) 62%, rgba(18,64,22,0.88) 100%); }
+.assist__orbs b { filter: drop-shadow(0 0 2px rgba(255,255,255,0.9)); }
+
+/* ══ 22 Dec (late): the orbs as light. A small forest-green disc; on it three glass rings that glow where they
+   overlap (screen blend), lime and mint rims, a slow breathing halo, and white glints. ══ */
+.assist .assist__thinking .assist__think-mark {
+  position: relative; width: 34px; height: 34px; border-radius: 50%; isolation: isolate; flex: none;
+  background: radial-gradient(circle at 50% 38%, #24561a 0%, #143a0e 55%, #0b2508 100%);
+  box-shadow: inset 0 0 0 1px rgba(200,238,98,0.18), inset 0 -6px 12px rgba(0,0,0,0.35), 0 4px 14px -6px rgba(20,58,14,0.75);
+  animation: orbs-halo 2.8s ease-in-out infinite;
+}
+@keyframes orbs-halo {
+  0%, 100% { box-shadow: inset 0 0 0 1px rgba(200,238,98,0.18), inset 0 -6px 12px rgba(0,0,0,0.35), 0 4px 14px -6px rgba(20,58,14,0.75), 0 0 0 0 rgba(140,194,30,0); }
+  50%      { box-shadow: inset 0 0 0 1px rgba(200,238,98,0.3),  inset 0 -6px 12px rgba(0,0,0,0.35), 0 4px 14px -6px rgba(20,58,14,0.75), 0 0 14px 1px rgba(140,194,30,0.35); }
+}
+.assist .assist__thinking .assist__orbs { width: 34px; height: 34px; animation: orbs-turn 8s linear infinite; }
+.assist .assist__thinking .assist__orbs i {
+  width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; opacity: 1;
+  mix-blend-mode: screen;
+  background: radial-gradient(circle at 36% 30%, rgba(255,255,255,0.75) 0 8%, rgba(220,250,170,0.32) 30%, rgba(140,194,30,0.16) 62%, rgba(140,194,30,0.05) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(226,255,180,0.7),
+    inset 0 0 5px rgba(200,238,98,0.55),
+    1px 0 0 0 rgba(150,235,200,0.35),
+    -1px 0 0 0 rgba(214,240,120,0.35),
+    0 0 9px rgba(140,194,30,0.55);
+  animation: orbs-drift-lit 2.6s ease-in-out infinite;
+}
+.assist .assist__thinking .assist__orbs i:nth-child(2) {
+  animation-delay: -0.87s;
+  background: radial-gradient(circle at 36% 30%, rgba(255,255,255,0.7) 0 8%, rgba(180,245,205,0.3) 30%, rgba(60,190,120,0.16) 62%, rgba(60,190,120,0.05) 100%);
+  box-shadow: inset 0 0 0 1px rgba(190,255,220,0.7), inset 0 0 5px rgba(120,220,160,0.5), 1px 0 0 0 rgba(200,238,98,0.35), -1px 0 0 0 rgba(140,220,255,0.3), 0 0 9px rgba(70,200,130,0.5);
+}
+.assist .assist__thinking .assist__orbs i:nth-child(3) {
+  animation-delay: -1.73s;
+  background: radial-gradient(circle at 36% 30%, rgba(255,255,255,0.75) 0 8%, rgba(245,250,190,0.32) 30%, rgba(200,225,80,0.16) 62%, rgba(200,225,80,0.05) 100%);
+  box-shadow: inset 0 0 0 1px rgba(250,255,200,0.7), inset 0 0 5px rgba(230,240,140,0.5), 1px 0 0 0 rgba(140,194,30,0.4), -1px 0 0 0 rgba(255,240,170,0.3), 0 0 9px rgba(200,230,90,0.5);
+}
+@keyframes orbs-drift-lit {
+  0%, 100% { transform: rotate(var(--a)) translateY(-2.5px) rotate(calc(-1 * var(--a))) scale(0.9); }
+  50%      { transform: rotate(var(--a)) translateY(-5.5px) rotate(calc(-1 * var(--a))) scale(1.05); }
+}
+.assist .assist__thinking .assist__orbs b { width: 8px; height: 8px; margin: -4px 0 0 -4px; mix-blend-mode: screen; filter: drop-shadow(0 0 3px rgba(226,255,180,0.95)); }
+.assist .assist__thinking .assist__orbs b:nth-of-type(1) { left: 30%; top: 30%; }
+.assist .assist__thinking .assist__orbs b:nth-of-type(2) { left: 68%; top: 62%; }
+@media (prefers-reduced-motion: reduce) { .assist .assist__thinking .assist__think-mark { animation: none; } }
+
+/* ══ 22 Dec: her name in the logo's own lettering (the logo word's A R I F A, in its navy), the leaf and the
+   word on one centre line, sized to each other as in the logo. The typed name stays for screen readers. ══ */
+.assist .assist__id { display: flex; align-items: center; align-self: center; }
+.assist .assist__head { align-items: center; }
+.assist .assist__badge { width: 15px; height: 18px; align-self: center; }
+.assist .assist__name { display: flex; align-items: center; margin: 0; line-height: 1; letter-spacing: 0; }
+.assist .assist__word { display: block; height: 12px; width: auto; aspect-ratio: 380 / 96; flex: none; overflow: visible; }
+.assist .assist__word-ink { fill: var(--navy, #0b3a8b); }
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__badge { width: 18px; height: 21px; }
+.assist:is(.is-expanded, .is-side, .is-roomy) .assist__word { height: 14px; }
+.assist .assist__name-text {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}

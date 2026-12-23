@@ -22,7 +22,7 @@ function LangSwitch({ path }: { path: string }) {
       lang={ar ? 'en' : 'ar'}
       data-lang-switch=""
       data-magnetic=""
-      aria-label={ar ? 'View this page in English' : 'عرض هذه الصفحة بالعربية'}
+      aria-label={ar ? 'EN: View this page in English' : 'عربي: عرض هذه الصفحة بالعربية'} // (starts with the word on the button, so voice control finds it)
     >
       <span className="btn__text" data-text={ar ? 'EN' : 'عربي'}>
         {ar ? 'EN' : 'عربي'}

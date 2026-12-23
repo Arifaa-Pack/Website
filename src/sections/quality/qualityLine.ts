@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { env, autoVideo } from '@/lib/env';
+import { env, autoVideo, pageWidth } from '@/lib/env';
 import { isArPage, tc as tr } from '@/i18n/client';
 
 /*
@@ -50,7 +50,7 @@ function initLine() {
 
   // where each station is against the gate (the middle of the screen): passed ones are checked
   const judge = () => {
-    const gate = window.innerWidth / 2;
+    const gate = pageWidth() / 2;
     let best = 0;
     let bestD = Infinity;
     stations.forEach((s, k) => {
@@ -65,7 +65,7 @@ function initLine() {
   };
 
   function layout() {
-    wide = window.innerWidth >= 900 && !env.reduced;
+    wide = pageWidth() >= 900 && !env.reduced;
     sec.classList.toggle('is-sideways', wide);
     trig?.kill();
     trig = null;
@@ -80,7 +80,7 @@ function initLine() {
     const first = stations[0].getBoundingClientRect();
     const last = stations[stations.length - 1].getBoundingClientRect();
     const tr = track.getBoundingClientRect();
-    const gate = window.innerWidth / 2;
+    const gate = pageWidth() / 2;
     const start = gate - (first.left - tr.left + first.width / 2);
     const end = gate - (last.left - tr.left + last.width / 2);
     dist = Math.abs(start - end); // (on /ar the line runs the other way: end is past start)

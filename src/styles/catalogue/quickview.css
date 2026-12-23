@@ -21,7 +21,7 @@
 
 .qv__panel {
   background: var(--paper);
-  width: min(1180px, 100vw - 24px);
+  width: min(1180px, calc(100 * var(--vw)) - 24px);
   color: var(--on-paper);
   clip-path: inset(0 0 0 100% round 6px);
   border-radius: 6px;
@@ -69,13 +69,13 @@
   letter-spacing: -.01em;
   font-variation-settings: "wdth" 70;
   color: var(--on-paper);
-  font-size: clamp(3rem, 6vw, 6rem);
+  font-size: clamp(3rem, calc(6 * var(--vw)), 6rem);
 }
 
 .qv__info {
   flex-direction: column;
   gap: clamp(20px, 3.4vh, 34px);
-  padding: clamp(20px, 2.4vw, 34px);
+  padding: clamp(20px, calc(2.4 * var(--vw)), 34px);
   display: flex;
   overflow-y: auto;
   min-height: 0;
@@ -151,14 +151,14 @@
 .qv__ref {
   letter-spacing: -.015em;
   font-variation-settings: "wdth" 72;
-  font-size: clamp(3rem, 6.4vw, 7rem);
+  font-size: clamp(3rem, calc(6.4 * var(--vw)), 7rem);
   font-weight: 420;
   line-height: .84;
 }
 
 .qv__title {
   letter-spacing: -.01em;
-  font-size: clamp(1.25rem, 1.8vw, 1.75rem);
+  font-size: clamp(1.25rem, calc(1.8 * var(--vw)), 1.75rem);
   font-weight: 420;
 }
 
@@ -232,5 +232,12 @@
 }
 
 .btn--ink[aria-pressed="true"]:before {
-  background: var(--paper);
+  background: var(--ink);
+}
+
+/* added to the list: hovering shows what a click does now (remove), so the green gives way to the
+   dark ink fill with light words, never a plain white button */
+.btn--ink[aria-pressed="true"]:hover,
+.btn--ink[aria-pressed="true"]:focus-visible {
+  color: var(--paper);
 }

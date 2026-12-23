@@ -118,11 +118,21 @@ export function initHero(lenis) {
   const total = String(labels.length).padStart(2, '0');
 
   // where the range stands: beside the headline on wide screens, under it on narrow ones
+  const heading = root.querySelector<HTMLElement>('.hero__heading');
+  const title = root.querySelector<HTMLElement>('.hero__title');
   const anchor = () => {
     const w = field.w, h = field.h;
-    return w >= 900
-      ? { x: w * 0.21, y: h * 0.02, s: Math.min(w * 0.31, h * 0.54) }
-      : { x: 0, y: -h * 0.1, s: Math.min(w * 0.62, h * 0.32) };
+    if (w >= 900) return { x: w * 0.21, y: h * 0.02, s: Math.min(w * 0.31, h * 0.54) };
+    // narrow: the product stands in the free space between the headline (and its paragraph, when shown)
+    // and the row of family names at the foot, with room under it for its name
+    // (offsetTop/offsetHeight ignore the hero's scroll scaling and the intro's slide-ins)
+    const text = sub && sub.offsetHeight ? sub : title;
+    const top = heading && text ? heading.offsetTop + text.offsetTop + text.offsetHeight + 22 : h * 0.45;
+    const bottom = (dock?.offsetTop || h - 140) - 84;
+    const room = bottom - top;
+    if (room < 60) return { x: 0, y: -h * 0.1, s: Math.min(w * 0.62, h * 0.32) }; // (no room at all: the old spot)
+    const s = Math.min(w * 0.8, room * 0.98, h * 0.42);
+    return { x: 0, y: h / 2 - (top + room / 2), s };
   };
   const placeCaption = () => {
     const a = anchor();
@@ -142,6 +152,12 @@ export function initHero(lenis) {
     if (animate && !isArPage()) gsap.to(capName, { scrambleText: { text, chars: 'ARIFAPCK', speed: 0.7 }, duration: 0.9, ease: 'none' });
     else capName.textContent = text;
     labels.forEach((el, k) => el.classList.toggle('is-active', k === i));
+    // phones: the names scroll sideways; bring the active one into the middle of the row
+    const rail = labels[i].parentElement;
+    if (rail && rail.scrollWidth > rail.clientWidth + 2) {
+      const r = rail.getBoundingClientRect(), c = labels[i].getBoundingClientRect();
+      rail.scrollBy({ left: c.left + c.width / 2 - (r.left + r.width / 2), behavior: animate && !env.reduced ? 'smooth' : 'auto' });
+    }
   };
 
   // the product as dots: scattered over the 3D product itself (so dots and product match exactly),
@@ -198,12 +214,16 @@ export function initHero(lenis) {
 
   // the index: hover or focus forms that family (and holds it); a click opens its page
   labels.forEach((el, i) => {
-    const pick = () => { hovering = true; if (i !== current) go(i); else schedule(); };
+    let pickedAt = -1e9; // (when this name last switched the family on show)
+    const pick = () => { hovering = true; if (i !== current) { pickedAt = performance.now(); go(i); } else schedule(); };
     const release = () => { hovering = false; schedule(); };
     el.addEventListener('pointerenter', pick);
     el.addEventListener('pointerleave', release);
     el.addEventListener('focusin', pick);
     el.addEventListener('focusout', release);
+    // touch: the first tap on a name shows that family; a tap on the one already showing opens it
+    // (touch sends "enter" just before the click, so a click within a moment of the switch is that same tap)
+    el.addEventListener('click', (e) => { if (!env.fine && field && performance.now() - pickedAt < 700) e.preventDefault(); });
   });
 
   const updateMotion = () => {

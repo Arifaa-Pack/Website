@@ -28,7 +28,7 @@
 .pd__grid {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: clamp(28px, 5vw, 88px);
+  gap: clamp(28px, calc(5 * var(--vw)), 88px);
   align-items: start;
 }
 
@@ -61,7 +61,7 @@
 
 .pd__pending span {
   color: var(--on-paper);
-  font-size: clamp(2rem, 4vw, 3.6rem);
+  font-size: clamp(2rem, calc(4 * var(--vw)), 3.6rem);
   font-variation-settings: "wdth" 72;
 }
 
@@ -78,7 +78,7 @@
 
 .pd__ref {
   margin: 0;
-  font-size: clamp(3rem, 6.4vw, 6.8rem);
+  font-size: clamp(3rem, calc(6.4 * var(--vw)), 6.8rem);
   font-weight: 420;
   line-height: .9;
   letter-spacing: -.03em;
@@ -173,7 +173,7 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(12px, 1.6vw, 24px);
+  gap: clamp(12px, calc(1.6 * var(--vw)), 24px);
 }
 
 .pd-card {
@@ -216,7 +216,7 @@
 }
 
 .pd-card__ref {
-  font-size: clamp(1.3rem, 1.6vw, 1.7rem);
+  font-size: clamp(1.3rem, calc(1.6 * var(--vw)), 1.7rem);
   font-variation-settings: "wdth" 80;
   margin-top: 6px;
 }

@@ -1,0 +1,60 @@
+/* ==========================================================================
+   Tailwind CSS v4, side by side with the site's own CSS
+   --------------------------------------------------------------------------
+   Use Tailwind classes for NEW parts and pages. The existing sections keep
+   their plain CSS (src/styles/…), because the animation scripts find them by
+   their class names.
+
+   - No reset (Tailwind's "preflight" is left out on purpose): the site's own
+     base.css already sets the base styles, and a second reset would change
+     the approved look.
+   - Tailwind sits in CSS layers, so the site's own CSS always wins where both
+     style the same element. Put Tailwind classes on new markup, not on top of
+     an existing prototype class.
+   - The brand colours, fonts and screen sizes below read the same variables
+     as the rest of the site (src/styles/site/base.css), so they always match.
+   ========================================================================== */
+
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/* where Tailwind looks for class names */
+@source '../';
+
+@theme inline {
+  /* brand colours: bg-navy, text-leaf, border-ink … */
+  --color-obsidian: var(--obsidian);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-paper-3: var(--paper-3);
+  --color-platinum: var(--platinum);
+  --color-on-ink: var(--on-ink);
+  --color-on-ink-mute: var(--on-ink-mute);
+  --color-on-paper: var(--on-paper);
+  --color-on-paper-mute: var(--on-paper-mute);
+  --color-navy: var(--navy);
+  --color-navy-hi: var(--navy-hi);
+  --color-leaf: var(--leaf);
+  --color-leaf-hi: var(--leaf-hi);
+  --color-leaf-ink: var(--leaf-ink);
+
+  /* fonts: font-sans (Archivo), font-mono (IBM Plex Mono), font-ar (IBM Plex Sans Arabic) */
+  --font-sans: var(--f-sans);
+  --font-mono: var(--f-mono);
+  --font-ar: var(--f-ar);
+
+  /* content width: max-w-site (1720 px) */
+  --container-site: var(--max);
+}
+
+@theme {
+  /* the site's two main screen sizes:
+     max-phone:  … up to 720 px    phone:  … from 721 px
+     max-tablet: … up to 1100 px   tablet: … from 1101 px */
+  --breakpoint-phone: 721px;
+  --breakpoint-tablet: 1101px;
+}

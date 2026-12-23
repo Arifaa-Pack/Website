@@ -122,8 +122,8 @@ html[lang='ar'] body.menu-open :is(.assist-dock, .assist) { opacity: 0; visibili
    way), the progress bar fills from the right, and each card is only as wide as its footage so
    the chapter number and time line up under it */
 html[lang='ar'] .floor__progress b { transform-origin: 100% 50%; }
-html[lang='ar'] .chapter { width: min(clamp(260px, 26vw, 460px), 52vh * 4 / 5); }
-html[lang='ar'] .chapter:nth-child(even) { width: min(clamp(300px, 34vw, 600px), 52vh * 16 / 11); }
+html[lang='ar'] .chapter { width: min(clamp(260px, calc(26 * var(--vw)), 460px), 52vh * 4 / 5); }
+html[lang='ar'] .chapter:nth-child(even) { width: min(clamp(300px, calc(34 * var(--vw)), 600px), 52vh * 16 / 11); }
 @media (max-width: 899px) {
-  html[lang='ar'] .chapter, html[lang='ar'] .chapter:nth-child(even) { width: min(78vw, 52vh * 4 / 5); }
+  html[lang='ar'] .chapter, html[lang='ar'] .chapter:nth-child(even) { width: min(calc(78 * var(--vw)), 52vh * 4 / 5); }
 }

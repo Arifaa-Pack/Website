@@ -34,6 +34,15 @@ export const PREVIEW_COOKIE = 'arifa-preview';
 
 export const contentEnabled = () => !!BASE;
 
+// #254: never silent built-in text. Said once per server process (also while building); in development every
+// page shows it too (src/components/site/CmsWarning.tsx).
+if (!BASE) {
+  console.error(
+    "Arifa content: no CMS address (ARIFA_CONTENT_URL or NEXT_PUBLIC_ARIFA_API_URL): every section shows the site's " +
+      'built-in text, not the CMS. Set one in .env.local and restart; check with /api/content-check.',
+  );
+}
+
 export type Locale = 'en' | 'ar';
 
 /** a media field, completed by the API: an absolute URL, alt text in the page's language, size */

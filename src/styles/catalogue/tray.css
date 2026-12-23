@@ -84,7 +84,7 @@ body.menu-open .tray {
 }
 
 .tray__panel {
-  width: min(440px, 100vw - 24px);
+  width: min(440px, calc(100 * var(--vw)) - 24px);
   color: var(--ink);
   visibility: hidden;
   clip-path: inset(100% 0 0 round 8px);

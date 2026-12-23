@@ -205,6 +205,10 @@ export function initQuickView({ data, lenis, tray, getList }: { data: ClientCata
   });
   document.addEventListener('keydown', (e) => {
     if (!isOpen) return;
+    // typing somewhere (the assistant's text box, a form field): the arrow keys move the caret and Escape
+    // belongs to that field, so the quick view leaves them alone
+    const t = e.target as HTMLElement | null;
+    if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName) || t.closest('[data-assist]'))) return;
     if (e.key === 'Escape') close();
     if (e.key === 'ArrowRight') step(1);
     if (e.key === 'ArrowLeft') step(-1);

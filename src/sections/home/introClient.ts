@@ -1,7 +1,7 @@
 import gsap from 'gsap';
 import { SplitText } from 'gsap/SplitText';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { autoVideo } from '@/lib/env';
+import { autoVideo, env } from '@/lib/env';
 
 export function initIntro() {
   const text = document.querySelector<HTMLElement>('[data-words]');
@@ -11,6 +11,8 @@ export function initIntro() {
   const pills = seq.filter((el) => el.classList.contains('pill'));
   pills.forEach((p) => autoVideo(p.querySelector<HTMLVideoElement>('video')));
 
+  // visitors who asked for less motion read the sentence as it is (no dimmed words waiting for the scroll)
+  if (env.reduced) return;
   gsap.set(split.words, { opacity: 0.13 });
   gsap.set(pills, { scale: 0, opacity: 0 });
 
@@ -21,7 +23,7 @@ export function initIntro() {
   seq.forEach((el, i) => {
     const at = i / seq.length;
     if (el.classList.contains('pill')) {
-      tl.to(el, { scale: 1, opacity: 1, duration: 0.07, ease: 'back.out(2.2)' }, at);
+      tl.to(el, { scale: 1, opacity: 1, duration: 0.07, ease: 'back.out(1.3)' }, at); // (a small overshoot: a big one spills onto the next word)
     } else {
       tl.to(el, { opacity: 1, duration: 0.035, ease: 'none' }, at);
     }

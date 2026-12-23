@@ -1,7 +1,7 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import type Lenis from 'lenis';
-import { env } from '@/lib/env';
+import { env, pageWidth } from '@/lib/env';
 import { whenRenderer } from '@/three/renderers';
 import { isArPage, tc } from '@/i18n/client';
 
@@ -40,7 +40,7 @@ function initRoute(lenis) {
   const card = sec.querySelector<HTMLElement>('[data-route-card]');
   // Phones and narrow tablets have no room for the heading, the town and the card at once, so
   // there the card always waits for the heading to fade, and the town sits in the space between.
-  const narrow = () => window.innerWidth < 900;
+  const narrow = () => pageWidth() < 900;
   const fit = () => sec.classList.toggle('is-crowded', narrow() || card.offsetTop < head.offsetTop + head.offsetHeight + 16);
 
   // pins over the buildings
@@ -74,7 +74,7 @@ function initRoute(lenis) {
     }
   };
   const anchor = () => {
-    const wide = window.innerWidth >= 900;
+    const wide = pageWidth() >= 900;
     const r = stage.getBoundingClientRect();
     // the town is framed away from the words: right of them in English, left of them on /ar (right to left)
     return wide ? [r.width * (isArPage() ? 0.34 : 0.66), r.height * 0.54] : [r.width * 0.5, narrowY ?? freeMiddle()];

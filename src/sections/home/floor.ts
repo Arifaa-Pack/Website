@@ -1,5 +1,5 @@
 import gsap from 'gsap';
-import { autoVideo } from '@/lib/env';
+import { autoVideo, pageWidth } from '@/lib/env';
 import { isArPage } from '@/i18n/client';
 
 export function initFloor() {
@@ -26,7 +26,7 @@ export function initFloor() {
 
   // big screens with a mouse: the section pins and the page scroll walks the track sideways
   mm.add('(min-width: 1025px) and (hover: hover) and (pointer: fine)', () => {
-    const dist = () => Math.max(0, track.scrollWidth - window.innerWidth);
+    const dist = () => Math.max(0, track.scrollWidth - pageWidth());
     const tween = gsap.to(track, {
       x: () => (rtl ? dist() : -dist()),
       ease: 'none',

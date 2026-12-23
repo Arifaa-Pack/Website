@@ -1,0 +1,153 @@
+name: image
+
+# Build this app's Docker image and run it on the Kairox server (the self-hosted version: backend repo
+# infra/server/stacks/compose.web.yml, one Coolify resource for the website, CRM and CMS screens).
+#   pull request to main -> build only, nothing pushed (the Dockerfile still builds)
+#   push to main         -> build, push ghcr.io/<owner>/website:sha-<12 chars>, deploy to staging
+#   tag v*               -> build, push ghcr.io/<owner>/website:<tag>, deploy to production (the `production`
+#                           environment's required reviewers approve it first)
+# The server runs one exact image (by digest, never `latest`): the deploy step sets KX_WEB_IMAGE in Coolify to
+# <image>:<tag>@<digest>, redeploys the web resource and waits until HEALTH_URL answers.
+#
+# Settings per GitHub environment (`staging`, `production`; production: required reviewers, deployment tags `v*`):
+#   secrets   COOLIFY_TOKEN (Coolify API token: write + deploy, not root),
+#             CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET (Cloudflare Access service token, as in the backend repo)
+#   variables COOLIFY_URL, COOLIFY_WEB_UUID (the compose.web.yml resource), HEALTH_URL (this app's public page)
+#             NEXT_PUBLIC_ARIFA_API_URL (https://api.<domain>), NEXT_PUBLIC_MEDIA_URL (where the CMS photos are served),
+#             NEXT_PUBLIC_TURNSTILE_SITE_KEY, NEXT_PUBLIC_WHATSAPP_NUMBER: written into the browser code at build time
+# Until COOLIFY_URL is set for an environment, the image is still built and pushed and the run says it was not
+# deployed.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+# nothing by default; each job asks for what it needs
+permissions: {}
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    name: docker build (no push)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6.1.0
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          push: false
+
+  release:
+    if: github.event_name == 'push'
+    name: build, push and deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    environment: ${{ github.ref_type == 'tag' && 'production' || 'staging' }}
+    permissions:
+      contents: read
+      packages: write   # push the image to GHCR
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6.1.0
+        with:
+          persist-credentials: false
+
+      - id: meta
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then tag="${GITHUB_REF_NAME}"; else tag="sha-${GITHUB_SHA::12}"; fi
+          {
+            echo "tag=${tag}"
+            echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/website"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # no cache: a release image is built from scratch, never from a cache a pull request could write
+      - name: build and push
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.tag }}
+          build-args: |
+            NEXT_PUBLIC_ARIFA_API_URL=${{ vars.NEXT_PUBLIC_ARIFA_API_URL }}
+            NEXT_PUBLIC_MEDIA_URL=${{ vars.NEXT_PUBLIC_MEDIA_URL }}
+            NEXT_PUBLIC_TURNSTILE_SITE_KEY=${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
+            NEXT_PUBLIC_WHATSAPP_NUMBER=${{ vars.NEXT_PUBLIC_WHATSAPP_NUMBER }}
+
+      - name: Coolify deploy
+        env:
+          IMAGE_REF: ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.tag }}@${{ steps.push.outputs.digest }}
+          TARGET: ${{ github.ref_type == 'tag' && 'production' || 'staging' }}
+          COOLIFY_URL: ${{ vars.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          UUID: ${{ vars.COOLIFY_WEB_UUID }}
+          HEALTH_URL: ${{ vars.HEALTH_URL }}
+        run: |
+          set -euo pipefail
+          echo "image: ${IMAGE_REF}"
+          if [[ -z "${COOLIFY_URL}" ]]; then
+            echo "::warning::not deployed: COOLIFY_URL is not set for environment ${TARGET} (the image is pushed)"
+            exit 0
+          fi
+          for v in COOLIFY_TOKEN UUID HEALTH_URL; do
+            [[ -n "${!v}" ]] || { echo "::error::${v} is not set for environment ${TARGET}"; exit 1; }
+          done
+          auth=(-H "Authorization: Bearer ${COOLIFY_TOKEN}" -H "Accept: application/json")
+          if [[ -n "${CF_ACCESS_CLIENT_ID}" ]]; then
+            auth+=(-H "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}" -H "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}")
+          fi
+          api() { curl -fsS -m 30 --retry 3 "${auth[@]}" "$@"; }
+
+          # Coolify API v4, as the backend's release workflow (a compose resource from Git is an "application";
+          # if it was created as a "service", use /services/{uuid}/envs)
+          jq -n --arg v "$IMAGE_REF" '{key: "KX_WEB_IMAGE", value: $v}' \
+            | api -X PATCH -H "Content-Type: application/json" --data @- \
+                "${COOLIFY_URL}/api/v1/applications/${UUID}/envs" >/dev/null
+
+          dep="$(api "${COOLIFY_URL}/api/v1/deploy?uuid=${UUID}&force=false" | jq -r '.deployments[0].deployment_uuid // empty')"
+          [[ -n "$dep" ]] || { echo "::error::Coolify returned no deployment id"; exit 1; }
+          echo "deployment ${dep}"
+
+          status=""
+          for _ in $(seq 1 90); do   # 15 minutes
+            status="$(api "${COOLIFY_URL}/api/v1/deployments/${dep}" | jq -r '.status // empty')"
+            case "$status" in
+              finished) break ;;
+              failed|cancelled*|error) echo "::error::Coolify deployment ${dep}: ${status}"; exit 1 ;;
+            esac
+            sleep 10
+          done
+          [[ "$status" == "finished" ]] || { echo "::error::deployment ${dep} still '${status}' after 15 minutes"; exit 1; }
+
+          for _ in $(seq 1 30); do    # 5 minutes
+            if curl -fsS -m 10 -o /dev/null "$HEALTH_URL"; then echo "healthy: ${HEALTH_URL}"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::${HEALTH_URL} did not answer within 5 minutes of the deploy"
+          exit 1

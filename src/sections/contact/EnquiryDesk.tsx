@@ -168,8 +168,8 @@ export function EnquiryDesk() {
               </legend>
               <div className="desk__pair">
                 <div className="dfield">
-                  <input id="d-name" name="name" type="text" required placeholder=" " autoComplete="name" />
-                  <label htmlFor="d-name">{t("Your name *")}</label>
+                  <input id="d-name" name="name" type="text" placeholder=" " autoComplete="name" />
+                  <label htmlFor="d-name">{t("Your name")}</label>
                 </div>
                 <div className="dfield">
                   <input id="d-company" name="company" type="text" placeholder=" " autoComplete="organization" />
@@ -213,7 +213,8 @@ export function EnquiryDesk() {
               <legend className="desk__q">
                 <span className="mono">05</span>{t("How should we reply?")}
               </legend>
-              <div className="desk__cards desk__cards--3">
+              {/* #226: Telegram only with the Arifa backend on: its answer carries the link to the bot */}
+              <div className={process.env.NEXT_PUBLIC_ARIFA_API_URL ? 'desk__cards' : 'desk__cards desk__cards--3'}>
                 <label className="dcard">
                   <input type="radio" name="channel" value="Email" defaultChecked />
                   <span>
@@ -235,6 +236,15 @@ export function EnquiryDesk() {
                     <small>{t("message me")}</small>
                   </span>
                 </label>
+                {process.env.NEXT_PUBLIC_ARIFA_API_URL ? (
+                  <label className="dcard">
+                    <input type="radio" name="channel" value="Telegram" />
+                    <span>
+                      <b>{t("Telegram")}</b>
+                      <small>{t("continue the chat")}</small>
+                    </span>
+                  </label>
+                ) : null}
               </div>
               <div className="desk__pair">
                 <div className="dfield" data-need="email">
@@ -342,6 +352,17 @@ export function EnquiryDesk() {
             {/* sent to the Arifa backend: the reference it gave (enquiryDeskClient.ts) */}
             <p data-done-sent="" hidden>
               {t("We have your enquiry. The packaging team will reply during working hours, the way you chose.")}
+            </p>
+            {/* #226: Telegram chosen: the bot's signed link from the backend, or the words when no bot is set up */}
+            <p data-done-telegram="" hidden>
+              <a className="btn btn--line" data-telegram-link="" href="#" target="_blank" rel="noopener noreferrer">
+                <span className="btn__text" data-text={t("Continue on Telegram")}>
+                  {t("Continue on Telegram")}
+                </span>
+              </a>
+            </p>
+            <p data-done-no-telegram="" hidden>
+              {t("Telegram is not available right now: we will reply by phone or email.")}
             </p>
             <p data-done-mail="">
               {t("Your email app has opened with the enquiry written up and addressed to")}{' '}<span className="mono">{company.email}</span>{t(". Press send there, and the packaging team will reply during working hours.")}

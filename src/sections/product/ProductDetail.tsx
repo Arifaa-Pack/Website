@@ -8,6 +8,14 @@ import { neighbours } from '@/data/catalogue';
 import type { Product } from '@/data/types';
 import { isAr, lh, t } from '@/i18n';
 import { Picture } from '@/components/site/Picture';
+import { RichLines } from '@/components/site/RichText';
+
+/** "1000", "1,000" or "20 units" -> "1,000" / "20"; null when the text is more than a number */
+function count(v: string | null | undefined): string | null {
+  const m = /^\s*(\d[\d,\s]*)\s*(units?|pcs|pieces)?\s*$/i.exec(v || '');
+  const n = m ? Number(m[1].replace(/[,\s]/g, '')) : NaN;
+  return Number.isFinite(n) && n > 0 ? n.toLocaleString('en-US') : null;
+}
 
 export function ProductDetail({ p }: { p: Product }) {
   const title = `${p.ref} ${p.name}`;
@@ -17,7 +25,8 @@ export function ProductDetail({ p }: { p: Product }) {
   const rows: [string, string][] = [
     [t('Product'), title],
     [t('Catalogue code'), p.code && p.code !== '—' ? p.code : t('On request')],
-    [t('Packing'), p.qty || t('On request')],
+    // #353 (19 Dec): the packing is the CMS's pieces per unit; when it is set, the "One unit" row below says it
+    ...(p.details?.specs?.pieces_per_carton?.trim() ? [] : [[t('Packing'), p.qty || t('On request')] as [string, string]]),
     [t('Family'), p.familyName],
     [t('Range'), p.range === 'self' ? t('Arifa self range') : t('Trade')],
   ];
@@ -25,9 +34,18 @@ export function ProductDetail({ p }: { p: Product }) {
   const d = p.details || {};
   const SPEC: [keyof NonNullable<typeof d.specs>, string][] = [
     ['material', 'Material'], ['capacity', 'Capacity'], ['dimensions', 'Dimensions'], ['thickness', 'Thickness'],
-    ['colours', 'Colours'], ['lid_options', 'Lid options'], ['pieces_per_carton', 'Pieces per carton'],
+    ['colours', 'Colours'], ['lid_options', 'Lid options'],
   ];
   SPEC.forEach(([k, label]) => { const v = d.specs?.[k]; if (v && String(v).trim()) rows.push([t(label), String(v).trim()]); });
+  // #282 / #284: a unit is the ERP pack ("1 unit = 1,000 pcs"); a carton is only the shipping carton ("20 units
+  // per shipping carton"). The CMS keeps the pieces in one unit as pieces_per_carton; a value that is not a plain
+  // number is shown as the editor wrote it.
+  const pieces = count(d.specs?.pieces_per_carton);
+  if (pieces) rows.push([t('One unit'), t('1 unit = {n} pcs', { n: pieces })]);
+  else if (d.specs?.pieces_per_carton?.trim()) rows.push([t('One unit'), d.specs.pieces_per_carton.trim()]);
+  const units = count(d.specs?.units_per_carton);
+  if (units) rows.push([t('Shipping carton'), t('{n} units per shipping carton', { n: units })]);
+  else if (d.specs?.units_per_carton?.trim()) rows.push([t('Shipping carton'), d.specs.units_per_carton.trim()]);
   const suits = (['oven', 'microwave', 'freezer'] as const).filter((k) => d.suitability?.[k]).map((k) => t(k[0].toUpperCase() + k.slice(1)));
   if (suits.length) rows.push([t('Suitable for'), suits.join(' · ')]);
   if (d.applications?.length) rows.push([t('Used for'), d.applications.join(', ')]);
@@ -65,7 +83,7 @@ export function ProductDetail({ p }: { p: Product }) {
             </p>
             <p className="pd__ref">{p.ref}</p>
             <h1 className="pd__title">{p.name}</h1>
-            {d.description && <p className="pd__desc">{d.description}</p>}
+            {d.description && <p className="pd__desc"><RichLines text={d.description} /></p>}
             {p.range === 'self' && <span className="pd__tag mono">{t('Arifa self range')}</span>}
 
             <dl className="qv__spec pd__spec">

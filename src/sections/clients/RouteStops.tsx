@@ -7,6 +7,7 @@ import { getClients } from '@/data/clients';
 import { pad2, plural } from '@/lib/format';
 import { SampleTag } from './SampleTag';
 import { lh, t } from '@/i18n';
+import { RichLines } from '@/components/site/RichText';
 
 /** the enquiry desk, pre-filled with this kind of business and its product families */
 export const quoteLink = (trade: string, families: string[]) =>
@@ -44,7 +45,7 @@ export function RouteStops() {
                   </>
                 )}
               </h3>
-              <p className="route__use">{d.use}</p>
+              <p className="route__use"><RichLines text={d.use} /></p>
               <ul className="route__kit">
                 {shown.slice(0, 4).map((id) => {
                   const img = photo(id);
