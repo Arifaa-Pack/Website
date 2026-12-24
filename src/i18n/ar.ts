@@ -189,7 +189,7 @@ export const ar: Dict = {
   "Your name": "اسمك",
   "Open the chat": "افتح المحادثة",
   "Minimise the chat": "تصغير المحادثة",
-  "Ask Arifa about any product…": "اسأل عارفة عن أي منتج…",
+  "Ask Arifa about any product": "اسأل عارفة عن أي منتج",
   "Arifa · pick": "اختيار عارفة",
   "Arifa assistant: tap to talk, double-tap to type, drag to move": "مساعدة عارفة: انقر للتحدث، وانقر مرتين للكتابة، واسحب للتحريك",
   "Tap to talk · double-tap to type · drag to move": "انقر للتحدث · انقر مرتين للكتابة · اسحب للتحريك",
@@ -667,12 +667,14 @@ export const ar: Dict = {
   "Send my quotation by email": "أرسلوا عرض السعر بالبريد الإلكتروني",
   "We have your enquiry. The packaging team will reply during working hours, the way you chose.": "وصلنا استفسارك. سيرد فريق التغليف خلال ساعات العمل بالطريقة التي اخترتها.",
   "Message Arifa": "راسل عارفة",
-  "Type a message…": "اكتب رسالة…",
+  "Type a message": "اكتب رسالة",
   "Send": "إرسال",
   "Arifa assistant": "مساعدة عارفة",
   "Your past conversations": "محادثاتك السابقة",
   "History": "السجل",
   "Choose a product family": "اختر عائلة المنتجات",
   "Download brochure": "تحميل الكتيّب",
-  "PDF": "PDF"
+  "PDF": "PDF",
+  "Select…": "اختر…",
+  "Choose a region": "اختر المنطقة"
 };

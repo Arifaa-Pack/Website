@@ -92,7 +92,7 @@ export function AssistantPanel() {
         <form className="assist__type" data-assist-type="" autoComplete="off">
           <label className="sr-only" htmlFor="assist-text">{t("Message Arifa")}</label>
           {/* (a text area: a long message stays in view, the box grows to five lines; Enter sends, Shift+Enter: a new line) */}
-          <textarea id="assist-text" name="text" rows={1} maxLength={2000} placeholder={t("Type a message…")} enterKeyHint="send"></textarea>
+          <textarea id="assist-text" name="text" rows={1} maxLength={2000} placeholder={t("Type a message")} enterKeyHint="send"></textarea>
           {/* the mic, inside the message box: talk instead of typing. Once on, it stays open (and reopens on the next page) until tapped off */}
           <button className="assist__mic" type="button" data-assist-mic="" aria-pressed="false" aria-label={t("Talk to Arifa")}>
             <span className="assist__mic-ring" aria-hidden="true"></span>
@@ -127,7 +127,7 @@ export function AssistantPanel() {
           </span>
           <span className="assist-bar__field">
             <label className="sr-only" htmlFor="assist-bar-text">{t("Message Arifa")}</label>
-            <input id="assist-bar-text" className="assist-bar__input" name="text" type="text" maxLength={2000} placeholder={t("Ask Arifa about any product…")} enterKeyHint="send" />
+            <input id="assist-bar-text" className="assist-bar__input" name="text" type="text" maxLength={2000} placeholder={t("Ask Arifa about any product")} enterKeyHint="send" />
             <span className="assist-bar__done" data-assist-bar-done="" aria-hidden="true"></span>
             <span className="assist-bar__live" data-assist-bar-live=""></span>
           </span>

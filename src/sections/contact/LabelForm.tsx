@@ -29,8 +29,8 @@ export function LabelForm() {
         <div className="lf__row">
           <span className="label__k">{t("Quantity")}</span>
           <select className="lf__in" aria-label={t("Quantity")} data-to="size" defaultValue="">
-            <option value="">—</option>
-            <option value="Samples to try first">{t("Samples")} · {t("to try first")}</option>
+            <option value="" disabled>{t("Select…")}</option>
+            <option value="Samples to try first">{t("Samples")} {t("to try first")}</option>
             <option value="A few cartons">{t("A few cartons")}</option>
             <option value="A pallet or more">{t("A pallet or more")}</option>
             <option value="Container loads">{t("Container loads")}</option>
@@ -39,7 +39,7 @@ export function LabelForm() {
         <div className="lf__row">
           <span className="label__k">{t("How often")}</span>
           <select className="lf__in" aria-label={t("How often")} data-to="often" defaultValue="">
-            <option value="">—</option>
+            <option value="" disabled>{t("Select…")}</option>
             <option value="One-off">{t("One-off")}</option>
             <option value="Every month">{t("Every month")}</option>
             <option value="Every week">{t("Every week")}</option>
@@ -51,7 +51,7 @@ export function LabelForm() {
         <span className="label__k">{t("Deliver to")}</span>
         <div className="lf__pair">
           <select className="lf__in" aria-label={t("Deliver to")} data-to="region" defaultValue="">
-            <option value="">—</option>
+            <option value="" disabled>{t("Choose a region")}</option>
             <option value="Within the UAE">{t("Within the UAE")}</option>
             <option value="Elsewhere in the GCC">{t("Elsewhere in the GCC")}</option>
             <option value="Outside the GCC">{t("Outside the GCC")}</option>

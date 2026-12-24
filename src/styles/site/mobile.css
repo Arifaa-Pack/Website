@@ -303,15 +303,19 @@
     border: solid #6d6a64; border-width: 0 1.6px 1.6px 0; rotate: 45deg; transition: rotate 0.25s, margin 0.25s;
   }
   :root:root .lsel.is-open .lsel__btn::after { rotate: 225deg; margin-top: -2px; border-color: var(--leaf-ink); }
+  /* the list floats over the label under its box (it doesn't push the next box down), as wide as its longest
+     option so each sits on one line; the right-hand box's list opens towards the left */
   :root:root .lsel__list {
-    margin: 6px 0 0; padding: 5px; list-style: none; border-radius: 14px; background: #ffffff;
+    position: absolute; z-index: 20; top: calc(100% + 6px); inset-inline-start: 0; min-width: 100%; width: max-content; max-width: calc(100vw - 48px);
+    margin: 0; padding: 5px; list-style: none; border-radius: 14px; background: #ffffff;
     border: 1px solid rgba(17, 17, 17, 0.1); box-shadow: 0 18px 30px -18px rgba(11, 10, 9, 0.35);
     animation: lsel-in 0.22s var(--ease) both;
   }
   :root:root .lsel__list[hidden] { display: none; }
+  :root:root .lf__grid > .lf__row:last-child .lsel__list { inset-inline-start: auto; inset-inline-end: 0; }
   :root:root .lsel__list [role="option"] {
     position: relative; display: flex; align-items: center; min-height: 44px; padding: 8px 36px 8px 12px; padding-inline: 12px 36px;
-    border-radius: 10px; font-family: var(--f-sans); font-size: 0.95rem; line-height: 1.3; color: #111111; cursor: pointer; outline: none;
+    border-radius: 10px; font-family: var(--f-sans); font-size: 0.95rem; line-height: 1.3; color: #111111; cursor: pointer; outline: none; white-space: nowrap;
     -webkit-tap-highlight-color: transparent;
   }
   :root:root .lsel__list [role="option"]:hover, :root:root .lsel__list [role="option"]:focus-visible { background: rgba(140, 194, 30, 0.14); }
@@ -333,6 +337,12 @@
 @media (max-width: 720px) {
   :root:root .fams__label { display: none; }
   :root:root .fams__tools { justify-content: space-between; width: 100%; gap: 12px; }
+  :root:root .fams__all { white-space: nowrap; } /* ("All 55 products ↓" on one line) */
+  :root:root .fams__pdf { min-width: 0; padding-inline: 12px; letter-spacing: 0.04em; }
+}
+@media (max-width: 400px) {
+  :root:root .fams__pdf-k { display: none; } /* (narrow phones: the PDF tag steps aside so both fit) */
+  :root:root .fams__tools { gap: 10px; }
 }
 
 /* short phones: the paragraph steps aside so the product keeps its size */
