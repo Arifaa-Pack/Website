@@ -20,15 +20,18 @@ export function Catalogue() {
             </svg>
             <input
               type="search"
-              placeholder={t("Search a code or name — try 83185")}
+              placeholder={t("Search code or name")}
               autoComplete="off"
               spellCheck="false"
               data-cat-search=""
               aria-label={t("Search products by code or name")}
             />
-            <kbd className="mono" aria-hidden="true">
-              /
-            </kbd>
+            {/* clears the search (shows only while something is typed: catalogueClient.ts) */}
+            <button className="cat-search__clear" type="button" data-cat-clear="" aria-label={t("Clear search")} hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 7l10 10M17 7 7 17" />
+              </svg>
+            </button>
           </label>
           {/* phone: the families as one button ("All 55 ⌄") that drops a list down (catalogueClient.ts), in place of a row to swipe */}
           <button className="cat-fam" type="button" data-cat-fam="" aria-expanded="false" aria-controls="families">

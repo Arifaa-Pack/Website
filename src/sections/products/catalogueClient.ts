@@ -10,6 +10,9 @@ import { tc } from '@/i18n/client';
 
 // letters and numbers in any language (Arabic too), accents and hamza marks dropped, so “ألمنيوم” and
 // “المنيوم” match the same products (FE-01: \w kept only English letters, so an Arabic search matched everything)
+const squeeze = (s: string) => s.replace(/[\s.-]+/g, '');
+// a typed token as a pattern that lets spaces, dots and dashes sit between its letters
+const loose = (t: string) => new RegExp([...squeeze(t)].map((ch) => ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s.-]*'), 'i');
 const norm = (s: string) =>
   String(s || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}\s.-]/gu, ' ').replace(/\s+/g, ' ').trim();
 
@@ -34,6 +37,7 @@ export function initCatalogue({ data, lenis, qv, tray }: { data: ClientCatalogue
   const selfBtn = document.querySelector<HTMLElement>('[data-cat-self]');
   // counts that change with the switch: each family header's and each chip's
   const counted = [...document.querySelectorAll<HTMLElement>('.fhead__count[data-n], .cat-chip sup[data-n]')];
+  const clearBtn = document.querySelector<HTMLButtonElement>('[data-cat-clear]');
   const famBtn = document.querySelector<HTMLElement>('[data-cat-fam]');
   const statusEl = document.querySelector<HTMLElement>('.cat-bar__status');
   const empty = document.querySelector<HTMLElement>('[data-cat-empty]');
@@ -51,7 +55,7 @@ export function initCatalogue({ data, lenis, qv, tray }: { data: ClientCatalogue
     self: params.get('range') === 'self',
   };
   search.value = state.q;
-  if (matchMedia('(max-width: 600px)').matches) search.placeholder = tc('Code or name — 83185');
+  if (matchMedia('(max-width: 600px)').matches) search.placeholder = tc('Code or name');
 
   // keep the original ref text so search highlights can be undone
   cards.forEach((c) => {
@@ -66,17 +70,21 @@ export function initCatalogue({ data, lenis, qv, tray }: { data: ClientCatalogue
     if (state.family !== 'all' && c.dataset.family !== state.family) return false;
     // (each card's search text cleaned once, the same way as what the visitor types)
     const text = (c.dataset.searchNorm ??= norm(c.dataset.search || ''));
-    return tokens.every((t) => text.includes(t));
+    // spaces, dots and dashes don't count: "1000cc" finds "1000 cc", "ac1" finds "AC-1"
+    const tight = (c.dataset.searchTight ??= squeeze(text));
+    return tokens.every((t) => text.includes(t) || tight.includes(squeeze(t)));
   }
 
   function highlight(tokens) {
     cards.forEach((c) => {
       const r = c.querySelector<HTMLElement>('.pcard__ref span');
       const raw = r.dataset.raw;
-      const t = tokens.find((tk) => raw.toLowerCase().includes(tk));
-      if (!t) { if (r.innerHTML !== raw) r.textContent = raw; return; }
-      const i = raw.toLowerCase().indexOf(t);
-      r.innerHTML = `${raw.slice(0, i)}<mark>${raw.slice(i, i + t.length)}</mark>${raw.slice(i + t.length)}`;
+      // (the same loose match as the search: "1000cc" marks "1000 cc")
+      let m: RegExpExecArray | null = null;
+      for (const tk of [tokens.join(' '), ...tokens]) { if (!squeeze(tk)) continue; m = loose(tk).exec(raw); if (m) break; } // (the whole search first: "1000 cc" marks both words)
+      if (!m) { if (r.innerHTML !== raw) r.textContent = raw; return; }
+      const i = m.index, n = m[0].length;
+      r.innerHTML = `${raw.slice(0, i)}<mark>${raw.slice(i, i + n)}</mark>${raw.slice(i + n)}`;
     });
   }
 
@@ -117,13 +125,18 @@ export function initCatalogue({ data, lenis, qv, tray }: { data: ClientCatalogue
   let countTween;
   let swap;
   function apply({ animate = true, scrollToTop = false } = {}) {
+    if (clearBtn) clearBtn.hidden = !search.value; // (the ✕ shows only while something is typed)
     const tokens = norm(state.q).split(' ').filter(Boolean);
     // what the filter leaves (the grid itself changes in relay(), once the field has cleared)
     const keep = new Set();
     const famShown = new Set();
     let n = 0;
+    // a search that is exactly a product's code or number ("AC-1", "8325") shows just that product,
+    // not every code that starts with it (AC-13, AC-14…)
+    const qTight = squeeze(norm(state.q));
+    const exact = qTight ? new Set(cards.filter((c) => matches(c, tokens) && [c.dataset.code, c.dataset.ref].some((v) => squeeze(norm(v || '')) === qTight))) : new Set();
     cards.forEach((c) => {
-      if (!matches(c, tokens)) return;
+      if (!matches(c, tokens) || (exact.size && !exact.has(c))) return;
       keep.add(c);
       famShown.add(c.dataset.family);
       n++;
@@ -212,7 +225,17 @@ export function initCatalogue({ data, lenis, qv, tray }: { data: ClientCatalogue
     apply();
   });
   let t;
+  // the ✕ in the search box: empties it and shows everything again
+  clearBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    clearTimeout(t);
+    search.value = '';
+    state.q = '';
+    apply();
+    search.focus();
+  });
   search.addEventListener('input', () => {
+    if (clearBtn) clearBtn.hidden = !search.value;
     clearTimeout(t);
     t = setTimeout(() => { state.q = search.value.trim(); apply(); }, 140);
   });

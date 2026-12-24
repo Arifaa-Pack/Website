@@ -18,6 +18,8 @@ export function ProductCard({ p, index }: { p: Product; index: number }) {
       data-family={p.family}
       data-range={p.range}
       data-search={search}
+      data-code={p.code}
+      data-ref={p.ref}
       style={{ '--i': index } as CSSVars}
     >
       <div className="pcard__tilt">

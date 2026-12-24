@@ -31,7 +31,7 @@
   :root { --sec-y: 80px; }
 }
 @media (max-width: 720px) {
-  :root { --sec-y: 52px; } /* (64 until 23 Dec: a little tighter between sections on phones) */
+  :root { --sec-y: 44px; } /* (64 until 23 Dec, 52 until 24 Dec: tighter again between sections on phones) */
 }
 @media (max-width: 1024px) {
   /* home */
@@ -343,6 +343,23 @@
 @media (max-width: 400px) {
   :root:root .fams__pdf-k { display: none; } /* (narrow phones: the PDF tag steps aside so both fit) */
   :root:root .fams__tools { gap: 10px; }
+}
+
+/* the chat, phone: no ✕ in its header; the fold-down arrow (back to the bar) takes its place at the end */
+@media (max-width: 720px) {
+  :root:root .assist .assist__close { display: none; }
+  :root:root .assist .assist__min { order: 10; }
+}
+
+/* phone, every page: no big empty bands. The sections that kept their own large padding take the same
+   phone rhythm as the rest (--sec-y), and the home page's directors sit closer under the list above */
+@media (max-width: 720px) {
+  :root:root .people { margin-top: var(--sec-y); }
+  :root:root .q-hero { padding-bottom: var(--sec-y); }
+  :root:root .ct-desk { padding-bottom: var(--sec-y); }
+  :root:root .cat { padding-bottom: var(--sec-y); }
+  :root:root .cat-cta { padding: var(--sec-y) 0; }
+  :root:root .pd-more { padding-bottom: var(--sec-y); }
 }
 
 /* short phones: the paragraph steps aside so the product keeps its size */

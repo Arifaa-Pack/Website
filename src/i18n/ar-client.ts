@@ -107,7 +107,7 @@ export const arClient: Dict = {
   "{n} from your enquiry list added above. Opens your email app, addressed to {email}.": "أُضيف {n} من قائمة استفسارك أعلاه. يفتح تطبيق البريد لديك، موجّهاً إلى {email}.",
   "Please add your name and a valid email so we can reply.": "يُرجى إضافة اسمك وبريد إلكتروني صالح لنتمكن من الرد.",
   "Your email app should open with the request filled in. If it doesn’t, write to {email}.": "يُفترض أن يفتح تطبيق البريد لديك والطلب معبّأ. إن لم يحدث ذلك، راسل {email}.",
-  "Code or name — 83185": "رمز أو اسم — 83185",
+  "Code or name": "رمز أو اسم",
   "product": "منتج",
   "products": "منتجات",
   "in {family}": "في {family}",

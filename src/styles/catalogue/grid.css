@@ -35,7 +35,8 @@
   border-radius: 999px;
   align-items: center;
   gap: 10px;
-  padding: 0 8px 0 16px;
+  padding: 0;
+  padding-inline: 16px 8px; /* (the ✕ sits 8px in from the end, the same as from the top and bottom) */
   display: flex;
 }
 
@@ -67,12 +68,33 @@
   display: none;
 }
 
-.cat-search kbd {
-  border: 1px solid var(--rule-paper);
-  color: var(--on-paper-mute);
-  border-radius: 6px;
-  padding: 3px 8px;
-  font-size: .65rem;
+/* the ✕ that clears the search */
+.cat-search__clear {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #0b0e1214;
+  color: var(--on-paper);
+  transition: background-color .25s, color .25s;
+}
+
+.cat-search__clear[hidden] {
+  display: none;
+}
+
+.cat-search__clear svg {
+  width: 14px;
+  opacity: 1;
+  stroke-width: 2px;
+  stroke-linecap: round;
+}
+
+.cat-search__clear:hover {
+  background: var(--leaf-hi);
+  color: var(--ink);
 }
 
 .cat-chips {

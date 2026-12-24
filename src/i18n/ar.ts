@@ -370,7 +370,7 @@ export const ar: Dict = {
   "Each container has a matching embossed lid that folds over the curled rim to close.": "لكل حاوية غطاء مطابق بارز النقش يُطوى فوق الحافة الملفوفة لإغلاقها.",
   "83185 · AC-5 · 1 × 400 pcs": "83185 · AC-5 · 1 × 400 pcs",
   "Product catalogue": "كتالوج المنتجات",
-  "Search a code or name — try 83185": "ابحث برمز أو اسم — جرّب 83185",
+  "Search code or name": "ابحث بالرمز أو الاسم",
   "Search products by code or name": "ابحث عن المنتجات بالرمز أو الاسم",
   "Filter by family": "التصفية حسب العائلة",
   "Layout": "طريقة العرض",
@@ -676,5 +676,6 @@ export const ar: Dict = {
   "Download brochure": "تحميل الكتيّب",
   "PDF": "PDF",
   "Select…": "اختر…",
-  "Choose a region": "اختر المنطقة"
+  "Choose a region": "اختر المنطقة",
+  "Clear search": "مسح البحث"
 };
