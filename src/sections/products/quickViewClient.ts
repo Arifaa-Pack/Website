@@ -5,6 +5,7 @@ import type Lenis from 'lenis';
 import type { ClientCatalogue } from '@/data/types';
 import type { Tray } from './tray';
 import { tc } from '@/i18n/client';
+import legacy from '@/data/specs.json';
 
 const esc = (s: unknown = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -26,7 +27,7 @@ export function initQuickView({ data, lenis, tray, getList }: { data: ClientCata
   const $ = (s: string) => root.querySelector<HTMLElement>(s);
   const byId = new Map(data.products.map((p) => [p.id, p]));
   const enquireBtn = $('[data-qv-enquire]');
-  const anim = () => [$('[data-qv-family]'), $('.qv__headline'), $('[data-qv-spec]'), $('.qv__actions'), $('.qv__note')];
+  const anim = () => [$('[data-qv-family]'), $('.qv__headline'), $('[data-qv-spec]'), $('.qv__actions')];
 
   let current = null;
   let isOpen = false;
@@ -42,10 +43,15 @@ export function initQuickView({ data, lenis, tray, getList }: { data: ClientCata
     $('[data-qv-ref]').textContent = p.ref;
     $('[data-qv-title]').textContent = p.name;
     $('[data-qv-tag]').hidden = p.range !== 'self';
+    // the old arifapack.com specification (src/data/specs.json, as on the product page): type, sizes, lid,
+    // material; brand and origin are left to the product page
+    const spec = (legacy.products as Record<string, { rows: string[][]; packing?: string }>)[p.id];
+    const extra = (spec?.rows || []).filter(([k]) => k !== 'Brand' && k !== 'Country of origin').map(([k, v]) => [tc(k), /\d/.test(v) ? v : tc(v)]);
     const rows = [
       [tc('Product'), `${p.ref} ${p.name}`],
       [tc('Catalogue code'), p.code && p.code !== '—' ? p.code : tc('On request')],
-      [tc('Packing'), p.qty || tc('On request')],
+      [tc('Packing'), p.qty || spec?.packing || tc('On request')],
+      ...extra,
       [tc('Family'), p.familyName],
       [tc('Range'), tc(p.range === 'self' ? 'Arifa self range' : 'Trade')],
     ];

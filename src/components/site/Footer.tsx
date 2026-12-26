@@ -49,12 +49,21 @@ export function Footer() {
             </p>
           </div>
         </div>
-        {/* the wordmark stays in Latin letters in both languages: it is the brand, and its letters are animated one by one */}
-        <div className="foot__mark" data-foot-mark="" aria-hidden="true" dir="ltr">
-          <span>Arifa</span>
-          <img src="/images/brand/leaf.png" alt="" width={94} height={111} />
-          <span>Pack</span>
-        </div>
+        {/* the wordmark: ARIFA PACK, and on Arabic pages عارفة باك (عارفة as on the company's letterhead). Latin
+            letters are animated one by one; Arabic words come in whole, so their letters stay joined (siteChrome.ts) */}
+        {isAr() ? (
+          <div className="foot__mark foot__mark--ar" data-foot-mark="" data-foot-words="" aria-hidden="true" dir="rtl" lang="ar">
+            <span>عارفة</span>
+            <img src="/images/brand/leaf.png" alt="" width={94} height={111} />
+            <span>باك</span>
+          </div>
+        ) : (
+          <div className="foot__mark" data-foot-mark="" aria-hidden="true" dir="ltr">
+            <span>Arifa</span>
+            <img src="/images/brand/leaf.png" alt="" width={94} height={111} />
+            <span>Pack</span>
+          </div>
+        )}
         <div className="wrap foot__base mono">
           <span>
             © {new Date().getFullYear()} {t(company.name)}

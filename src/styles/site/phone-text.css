@@ -78,9 +78,10 @@
     .q-station__ok,
     .q-line-sec__note,
     .q-lens__label span,
-    .q-sus__evidence dt,
     .q-sus__note,
-    .q-mat__legend
+    .q-comp__sub,
+    .q-comp__split,
+    .q-comp__ghead em
   ) { font-size: 0.6875rem; }
   /* the crate labels on Clients sit inside a box: keep them inside it at the larger size */
   html body .crate__ind { right: 10px; letter-spacing: 0.06em; }

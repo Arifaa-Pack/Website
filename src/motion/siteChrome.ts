@@ -137,6 +137,19 @@ export function initReveals() {
 export function initFooter() {
   const mark = document.querySelector<HTMLElement>('[data-foot-mark]');
   if (!mark) return;
+  // Arabic (عارفة باك): each word rises in whole (split into letters, Arabic loses its joins); no swell on hover
+  if (mark.hasAttribute('data-foot-words')) {
+    const words = [...mark.querySelectorAll<HTMLElement>(':scope > span')].map((s) => {
+      const w = document.createElement('span');
+      w.className = 'foot__w';
+      w.textContent = s.textContent;
+      s.replaceChildren(w);
+      return w;
+    });
+    gsap.from(words, { yPercent: 100, opacity: 0, duration: 1.4, ease: 'expo.out', stagger: 0.12, scrollTrigger: { trigger: mark, start: 'top 95%' } });
+    gsap.from(mark.querySelector<HTMLImageElement>('img'), { scale: 0, rotate: -40, duration: 1.4, ease: 'expo.out', scrollTrigger: { trigger: mark, start: 'top 95%' } });
+    return;
+  }
   const chars = [];
   mark.querySelectorAll<HTMLElement>('span').forEach((s) => {
     const txt = s.textContent;

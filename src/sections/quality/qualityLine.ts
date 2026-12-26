@@ -1,7 +1,7 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { env, autoVideo, pageWidth } from '@/lib/env';
-import { isArPage, tc as tr } from '@/i18n/client';
+import { isArPage } from '@/i18n/client';
 
 /*
   Quality & Sustainability page.
@@ -106,28 +106,32 @@ function initLine() {
 function initMaterials() {
   const box = document.querySelector<HTMLElement>('[data-mat]');
   if (!box) return;
-  const tip = box.querySelector<HTMLElement>('[data-mat-tip]');
-  const dots = [...box.querySelectorAll<HTMLElement>('.mat__dot')];
-  dots.forEach((d) => d.setAttribute('tabindex', '0'));
-  const show = (d) => {
-    if (!tip) return;
-    tip.textContent = `${d.dataset.tip}${d.classList.contains('is-alu') ? tr(' · aluminium') : ''}`;
-    tip.classList.add('is-on');
+  const segs = [...box.querySelectorAll<HTMLElement>('.q-comp__seg')];
+  const rows = [...box.querySelectorAll<HTMLElement>('.q-comp__groups a[data-fam]')];
+  // hovering (or tabbing to) a family lights its segment and its row, and dims the rest
+  const light = (fam: string | null) => {
+    box.classList.toggle('is-hl', !!fam);
+    [...segs, ...rows].forEach((el) => el.classList.toggle('is-on', !!fam && el.dataset.fam === fam));
   };
-  const hide = () => tip?.classList.remove('is-on');
-  dots.forEach((d) => {
-    d.addEventListener('pointerenter', () => show(d));
-    d.addEventListener('focus', () => show(d));
+  [...segs, ...rows].forEach((el) => {
+    el.addEventListener('pointerenter', () => light(el.dataset.fam || null));
+    el.addEventListener('pointerleave', () => light(null));
   });
-  box.querySelector<HTMLElement>('.q-mat__grid')?.addEventListener('pointerleave', hide);
-  box.addEventListener('focusout', (e) => { if (!box.contains(e.relatedTarget as Node)) hide(); });
-  if (!env.reduced) {
-    // the dots fill in, product by product, the aluminium ones lighting as they arrive
-    gsap.from(dots, {
-      scale: 0, opacity: 0, duration: 0.5, ease: 'back.out(2)', stagger: { each: 0.012, from: 'start' },
-      scrollTrigger: { trigger: box, start: 'top 80%' },
-    });
+  rows.forEach((el) => {
+    el.addEventListener('focus', () => light(el.dataset.fam || null));
+    el.addEventListener('blur', () => light(null));
+  });
+  if (env.reduced) return;
+  // on arrival: the bar fills family by family, and the share counts up to its figure
+  const num = box.querySelector<HTMLElement>('[data-mat-count]');
+  const target = Number(num?.dataset.matCount || 0);
+  const tl = gsap.timeline({ scrollTrigger: { trigger: box, start: 'top 78%', once: true } });
+  tl.from(segs, { scaleX: 0, duration: 0.9, ease: 'expo.out', stagger: 0.07 }, 0);
+  if (num) {
+    const n = { v: 0 };
+    tl.to(n, { v: target, duration: 1.4, ease: 'power3.out', onUpdate: () => { num.textContent = String(Math.round(n.v)); } }, 0);
   }
+  tl.from(box.querySelectorAll('.q-comp__groups li'), { opacity: 0, y: 10, duration: 0.6, ease: 'expo.out', stagger: 0.04 }, 0.3);
 }
 
 function initReveals() {

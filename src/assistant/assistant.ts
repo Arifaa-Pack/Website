@@ -779,6 +779,9 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
       const later: SiteAction[] = [];
       showThinking();
       const out = await brain.reply(text, { input, onAction: (a) => (leavesPage(a) ? later.push(a) : enqueue(a)), onStatus: thinkingStep });
+      // the page is going (the visitor followed a link mid-answer): a turn cut short by that is not the backend
+      // being unavailable, so no "not available" line is left in the chat for the next page
+      if (leaving && !brain.online()) return;
       sendPicked(picked); // the message has reached the backend: now the details it held go to /contact
       showSource();
       // phone, chat closed: her answer shows over the page (beside what she shows, else above the bar)
@@ -862,7 +865,10 @@ export function initAssistant({ page, lenis, hero: heroIn = null }: { page: Page
   // (does it take the visitor to another page? then it waits for the reply to be said)
   function leavesPage(a: SiteAction) {
     switch (a.type) {
-      case 'show_family': return page !== 'products' && page !== 'home';
+      // (home too: from the home page she shows a family by opening the catalogue at it, a new page. Done at once,
+      // it unloaded the page while the reply was still streaming, the turn broke, and the first message fell
+      // back to "I'm not available right now" on the products page: 26 Dec. It waits for the reply now.)
+      case 'show_family': return page !== 'products';
       case 'show_product': return a.view === 'page' || page !== 'products';
       case 'navigate': return !samePage(landing(a) || pathOfPage(a.page, a.section));
       case 'factory_tour': return page !== 'home';

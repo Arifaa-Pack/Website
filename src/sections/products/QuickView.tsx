@@ -49,11 +49,17 @@ export function QuickView() {
               </span>
             </button>
             {/* this product's own page on the site (src/views/product.tsx) */}
-            <a className="link mono" data-qv-page="" href={lh("/products")}>
-              {t("View full details →")}
+            <a className="btn btn--line qv__page" data-qv-page="" href={lh("/products")}>
+              <span className="btn__text" data-text={t("View full details")}>
+                {t("View full details")}
+              </span>
+              <span className="btn__icon">
+                <svg viewBox="0 0 24 24">
+                  <path d="M5 12h13M13 6l6 6-6 6" />
+                </svg>
+              </span>
             </a>
           </div>
-          <p className="qv__note mono">{t("Specifications and lead times are confirmed by the packaging team with your quote.")}</p>
         </div>
       </div>
     </div>

@@ -246,6 +246,7 @@
   :root:root .pd__actions > .btn { flex: 1 1 0; min-width: 0; justify-content: center; gap: 6px; padding-inline: 10px; font-size: 0.86rem; }
   :root:root .pd__actions > .btn .btn__icon { display: none; }
   :root:root .pd-card__spec { display: none; }
+  :root:root .pd__spec div { grid-template-columns: 9.5rem minmax(0, 1fr); } /* (room for "Material features" and "Country of origin" on one line) */
   :root:root .pd-card__name { min-width: 0; font-size: 0.8rem; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* (the name on one line) */
   :root:root .pd__family { display: none; } /* (no family label over the number: the breadcrumb and the Family row say it) */
   /* the self-range (or trade carton) version, short: "Self range · 10 pcs × 100 pkt →" on one line, no heading */
@@ -370,6 +371,6 @@
 /* ── 5. Accessibility (from the WCAG 2.2 AA test) ───────────────────────── */
 /* links in About › Visit: at least 24px tall to tap */
 .ab-glass p.mono a { display: inline-block; min-height: 24px; padding-block: 4px; }
-/* keyboard focus you can see: the Quality product dots and the enquiry family cards */
-:root:root .mat__dot:focus-visible::before { box-shadow: 0 0 0 3px var(--leaf-hi), 0 0 0 5px #0b0a09; }
+/* keyboard focus you can see: the Quality families (sustainability) and the enquiry family cards */
+:root:root .q-comp__group a:focus-visible { outline: 2px solid var(--leaf-hi); outline-offset: 2px; border-radius: 4px; }
 .pick:has(input:focus-visible) { outline: 2px solid var(--leaf-hi); outline-offset: 3px; }

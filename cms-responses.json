@@ -28,12 +28,12 @@
       ],
       "phones": [
         {
-          "label": "+971 6 747 7061",
-          "number": "+97167477061"
-        },
-        {
           "label": "+971 6 748 5384",
           "number": "+97167485384"
+        },
+        {
+          "label": "+971 6 748 5382",
+          "number": "+97167485382"
         }
       ],
       "tagline": "Considered in detail. Made to perform. (test edit)",

@@ -241,3 +241,11 @@
 .btn--ink[aria-pressed="true"]:focus-visible {
   color: var(--paper);
 }
+
+/* "View full details": the site's outlined button beside "Add to enquiry list", the same height */
+.qv__page {
+  height: 54px;
+  padding: 0 22px;
+  font-size: .9375rem;
+  color: var(--on-paper);
+}

@@ -20,10 +20,11 @@ export const company = {
   email: 'info@arifapack.com',
   /** the parent group's head office */
   group: { name: 'Arifa Group', email: 'info@arifagroup.com' },
-  /** [0] head office (Arifa Group), [1] packaging division: use phone.office / phone.packaging below */
+  /** [0] office, [1] packaging division: use phone.office / phone.packaging below (the old head-office
+      line came off the site on 26 Dec; the office now answers on what was the packaging line) */
   phones: [
-    { label: '+971 6 747 7061', tel: '+97167477061' },
     { label: '+971 6 748 5384', tel: '+97167485384' },
+    { label: '+971 6 748 5382', tel: '+97167485382' },
   ],
   siteUrl: 'https://www.arifapack.com',
 };
